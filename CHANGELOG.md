@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.14](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.13...v4.2.14) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+- **deps:** bump fast-uri from 4.2.3 to 4.2.4 ([#394](https://github.com/docdyhr/mcp-wordpress/issues/394))
+  ([6cfaa52](https://github.com/docdyhr/mcp-wordpress/commit/6cfaa524f6224262dab4956ae2004d98b61c9bc8))
+- **deps:** bump google-auth-library from 11.3.2 to 11.3.4 ([#396](https://github.com/docdyhr/mcp-wordpress/issues/396))
+  ([8b4a610](https://github.com/docdyhr/mcp-wordpress/commit/8b4a61041383c063ce712d21a7d52c785a783168))
+- **deps:** bump hono ([#390](https://github.com/docdyhr/mcp-wordpress/issues/390))
+  ([3c24154](https://github.com/docdyhr/mcp-wordpress/commit/3c2415496e1c6e2d9d3db94d1752750d53477d02))
+
 ## [4.2.13](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.12...v4.2.13) (2026-11-24)
 
 ### 🐛 Bug Fixes
