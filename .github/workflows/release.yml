@@ -15,6 +15,16 @@ on:
   # The release: [published] event caused duplicate runs (E403 on NPM, redundant Docker/DXT)
   # because semantic-release creates the GitHub release, which re-triggered this workflow.
 
+# One release run per ref at a time. Without this, merges a minute apart start overlapping runs
+# that race for the same next version: a run whose commit is no longer the branch tip skips its
+# release, but two runs that both pass that check collide when they push the release commit.
+# A running release is never cancelled (it may be mid-publish); GitHub keeps one pending run per
+# group and cancels an older pending one. That loses nothing: the run that does start is for a
+# later push, whose commit descends from the cancelled run's, so it releases those commits too.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   NODE_VERSION: "22"
   HUSKY: 0
@@ -26,6 +36,8 @@ jobs:
     name: 🏷️ Semantic Release
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
+    # Longest green run in the last 30 took 3m; a hang here now also holds the queued release.
+    timeout-minutes: 20
     permissions:
       contents: write
       issues: write
@@ -123,8 +135,18 @@ jobs:
         ports:
           - 5000:5000
     steps:
-      - name: 📥 Checkout Code
+      - name: 📥 Checkout Release Tag
         uses: actions/checkout@v7
+        with:
+          # Build the released commit, as dxt-package does. The pushed commit (github.sha) lacks
+          # the release commit's version bump, so its package.json names the previous version.
+          ref: v${{ needs.semantic-release.outputs.new-release-version }}
+
+      - name: 🔖 Resolve Release Commit
+        id: release-commit
+        run: |
+          sha=$(git rev-parse HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: 🐳 Set up QEMU (Multi-platform)
         # Without this, linux/arm64 emulation falls back to whatever QEMU binfmt the
@@ -189,7 +211,7 @@ jobs:
             org.opencontainers.image.title=MCP WordPress Server
             org.opencontainers.image.description=Complete WordPress MCP Server with 71 management tools, intelligent caching, and real-time monitoring
             org.opencontainers.image.version=${{ needs.semantic-release.outputs.new-release-version || github.ref_name }}
-            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.revision=${{ steps.release-commit.outputs.sha }}
             org.opencontainers.image.created={{date 'YYYY-MM-DDTHH:mm:ssZ'}}
             org.opencontainers.image.source=https://github.com/docdyhr/mcp-wordpress
             org.opencontainers.image.url=https://github.com/docdyhr/mcp-wordpress
@@ -233,7 +255,7 @@ jobs:
           build-args: |
             VERSION=${{ needs.semantic-release.outputs.new-release-version || github.ref_name }}
             BUILD_DATE=${{ steps.build-date.outputs.value }}
-            VCS_REF=${{ github.sha }}
+            VCS_REF=${{ steps.release-commit.outputs.sha }}
           # v6 features
           provenance: true
           sbom: true
@@ -276,7 +298,7 @@ jobs:
           build-args: |
             VERSION=${{ needs.semantic-release.outputs.new-release-version || github.ref_name }}
             BUILD_DATE=${{ steps.build-date.outputs.value }}
-            VCS_REF=${{ github.sha }}
+            VCS_REF=${{ steps.release-commit.outputs.sha }}
           provenance: true
           sbom: true
 
@@ -437,6 +459,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [semantic-release]
     if: needs.semantic-release.result == 'success' && needs.semantic-release.outputs.new-release-published == 'true'
+    # Longest green run in the last 30 took 1m; a hang here now also holds the queued release.
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:

@@ -89,6 +89,15 @@ Conventional commits trigger semantic-release versioning (`docs`, `style`, `test
 a release — see `release.config.js`). Publishing: NPM + Docker Hub + DXT packaging. Node versions tested: 22, 24 (LTS).
 Quality gates: all tests pass, security scans clean.
 
+**`release.yml` runs one release at a time per ref** (`concurrency: release-<ref>`, `cancel-in-progress: false`).
+Releasing merges made a minute apart otherwise overlap, and their semantic-release runs race for the same version. A
+running release is never cancelled; a newer push replaces an older pending run, and the newer commit descends from the
+cancelled one, so its release includes those commits. A `cancelled` release run is therefore expected, not a failure.
+One window remains: a merge that lands while a run is between its up-to-date check and its release-commit push makes
+that push non-fast-forward, so the run fails before publishing and the queued run releases everything. Both
+`docker-publish` and `dxt-package` build from the `v<version>` tag, not `github.sha`, because only the tag carries the
+release commit's `package.json` version bump.
+
 **`engines.node` (`>=22.22.2`) follows the dev tooling, not the server**: lint-staged 17, nock 15, the semantic-release
 changelog and git plugins, and markdownlint-cli (through `ini` 7) need it. Those plugins and `ini` 7 also reject Node 23
 and 24.0 to 24.14, which the range admits; CI runs current 22 and 24. Before a major dev-tool bump, compare its
