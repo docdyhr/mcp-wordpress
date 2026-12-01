@@ -52,6 +52,12 @@ signal (`hangingFetch` in `tests/client/api-upload-timeout.test.js`).
 **`tests/vitest.setup.ts`** deliberately has no global `uncaughtException`/`unhandledRejection` handlers, so real async
 bugs surface as failures instead of being silently swallowed — do not add them back.
 
+**The `vite` override is held below 8.4 (`>=8.3.3 <8.4.0`)**: vitest runs the `dist/` modules through vite's transform,
+and under vite 8.4.0 / rolldown 1.3.4 the last batch of `cache-stress.test.js` › "massive sequential writes" got slower,
+so the test failed 1–3 runs in 10 (0 in 10 on vite 8.3.x; `dist/` is byte-identical under both). The assertion compares
+one first batch with one last batch, so a single slow batch fails it. Lift the hold together with an assertion that
+compares batch medians.
+
 ## Work Guidance
 
 New tests mirror the `src/` structure they cover (e.g. `tests/tools/posts/` for `src/tools/posts/`). Mock the import
