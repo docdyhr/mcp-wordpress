@@ -145,7 +145,8 @@ release and reaches the lockfile-built Docker image and DXT bundle (grouped secu
 in them is dev-only, #335); npm development and docker `chore`; github-actions `ci`. Two majors are ignored and bumped
 by hand: `typescript` (only once `@typescript-eslint` accepts the new major) and the Docker `node` image (moved to the
 next even-numbered LTS line together with `engines` and the CI matrix). `@vitest/*` stays in the
-`development-dependencies` group so it moves with `vitest`.
+`development-dependencies` group so it moves with `vitest`. The `vite` override is held below 8.4 for a timing test
+(`tests/AGENTS.md` says why and when to lift it); a vite advisory fixed only on 8.4.x lifts it first.
 
 **Production Docker image has no npm**: `Dockerfile`'s production stage removes the `node:22-alpine` base image's
 bundled npm CLI (`node_modules`, `npm`, `npx` binaries) entirely — the container's entrypoint only ever runs
