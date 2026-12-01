@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.15](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.14...v4.2.15) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+- **deps:** refresh dependencies within semver ranges (2026-12-01)
+  ([#401](https://github.com/docdyhr/mcp-wordpress/issues/401))
+  ([e7297ff](https://github.com/docdyhr/mcp-wordpress/commit/e7297ff195cb6437696d986fb1e6c218bb9e5755))
+
 ## [4.2.14](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.13...v4.2.14) (2026-11-30)
 
 ### 🐛 Bug Fixes
