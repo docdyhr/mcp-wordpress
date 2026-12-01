@@ -143,6 +143,14 @@ next even-numbered LTS line together with `engines` and the CI matrix). `@vitest
 `development-dependencies` group so it moves with `vitest`. The `vite` override is held below 8.4 for a timing test
 (`tests/AGENTS.md` says why and when to lift it); a vite advisory fixed only on 8.4.x lifts it first.
 
+**An `overrides` entry stays inside the major its requirers declare when that major has a patched release**: an override
+replaces the requirer's range in both directions, and `npm ls` flags neither. `fast-uri` is held at `>=3.1.9 <4.0.0`
+because `ajv` 8 (production, via `@modelcontextprotocol/sdk`) declares `^3.0.1` and every fast-uri advisory either lists
+a 3.x fix or does not affect 3.x. Before adding or raising an override, read the advisory's fix for each major. Drop an
+override once it no longer lifts any requirer to a patched release that the requirer's own range cannot reach. A pin
+whose target is itself vulnerable lifts nobody: `readdir-glob` (`^10.2.2`, via archiver) stays on minimatch 10.x, inside
+GHSA-g3hv-75wg-m249, which only 11.0.1 fixes (Dependabot alert #93, dismissed as dev-only).
+
 **Production Docker image has no npm**: `Dockerfile`'s production stage removes the `node:22-alpine` base image's
 bundled npm CLI (`node_modules`, `npm`, `npx` binaries) entirely — the container's entrypoint only ever runs
 `node dist/index.js` (`CMD`/`HEALTHCHECK`), and `docs/DOCKER.md`'s documented `docker exec` usage only ever invokes
