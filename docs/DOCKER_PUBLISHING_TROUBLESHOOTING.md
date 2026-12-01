@@ -155,7 +155,8 @@ docker inspect docdyhr/mcp-wordpress:2.0.4 | jq '.[].Config.Labels'
 
 The release workflow now includes:
 
-- **Retry Mechanism**: Automatic retry on Docker build failure
+- **Retry Mechanism**: Automatic retry on Docker build failure or timeout, on a fresh buildx builder (the hung builder
+  is removed first, so the retry really rebuilds)
 - **Immediate Verification**: Post-build image validation
 - **Better Error Reporting**: Detailed failure notifications
 - **Graceful Degradation**: Continue if NPM succeeds but Docker fails

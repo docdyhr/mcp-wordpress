@@ -98,6 +98,11 @@ that push non-fast-forward, so the run fails before publishing and the queued ru
 `docker-publish` and `dxt-package` build from the `v<version>` tag, not `github.sha`, because only the tag carries the
 release commit's `package.json` version bump.
 
+**The Docker retry runs on a fresh buildx builder**: when the primary multi-platform build fails or hits its 30-minute
+timeout (usually the flaky QEMU crash in the linux/arm64 `npm ci`), `docker-publish` removes that builder and creates a
+new one before retrying. On the old builder the retry only re-attached to the hung BuildKit solve and replayed its log,
+so it never rebuilt. If both attempts still fail, `gh run rerun <run-id> --failed` starts over on a new runner.
+
 **`engines.node` (`>=22.22.2`) follows the dev tooling, not the server**: lint-staged 17, nock 15, the semantic-release
 changelog and git plugins, and markdownlint-cli (through `ini` 7) need it. Those plugins and `ini` 7 also reject Node 23
 and 24.0 to 24.14, which the range admits; CI runs current 22 and 24. Before a major dev-tool bump, compare its
