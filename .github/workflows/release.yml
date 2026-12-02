@@ -281,7 +281,14 @@ jobs:
         # rm stops the builder's container, which kills the hung emulated process with it.
         # The first setup-buildx step's post-job cleanup checks that its builder still
         # exists before removing it, so removing it here leaves nothing for it to fail on.
-        run: docker buildx rm "$HUNG_BUILDER"
+        # The listing records whether that container is really gone, so the next hung
+        # release shows in its own log whether the retry ran clear of the old solve.
+        run: |
+          rc=0
+          docker buildx rm "$HUNG_BUILDER" || rc=$?
+          echo "BuildKit containers still present for ${HUNG_BUILDER} (expected: none):"
+          docker ps -a --filter "name=buildx_buildkit_${HUNG_BUILDER}" --format '{{.Names}} {{.Status}}'
+          exit "$rc"
 
       - name: 🐳 Set up a Fresh Buildx Builder
         id: buildx-retry
@@ -344,10 +351,11 @@ jobs:
         # pushed an image used to reach Trivy anyway. Trivy then failed with
         # MANIFEST_UNKNOWN, and the alert at the end of this job reported "HIGH/CRITICAL
         # vulnerabilities" for an image that was never built. This is the flaky QEMU crash
-        # in the linux/arm64 `npm ci` (v3.3.19, .20, .25, .27, 4.1.1, 4.2.12, 4.2.14); re-running
-        # the failed jobs has fixed it every time. The check probes the registry, not the
-        # build steps' outcomes: when the build action's wrapper hangs after a successful
-        # push, both steps time out but the image is there, and the scan should go ahead.
+        # in the linux/arm64 `npm ci` (v3.3.19, .20, .25, .27, 4.1.1, 4.2.12, 4.2.14);
+        # re-running the failed jobs has fixed it every time. The check probes the registry,
+        # not the build steps' outcomes: when the build action's wrapper hangs after a
+        # successful push, both steps time out but the image is there, and the scan should
+        # go ahead.
         env:
           PRIMARY_OUTCOME: ${{ steps.docker-build.outcome }}
           RETRY_OUTCOME: ${{ steps.docker-build-retry.outcome }}
