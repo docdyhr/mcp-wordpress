@@ -152,13 +152,15 @@ jobs:
         # Without this, linux/arm64 emulation falls back to whatever QEMU binfmt the
         # runner image ships by default, which has crashed mid-`npm ci` with "qemu:
         # uncaught target signal 4 (Illegal instruction) - core dumped" on v3.3.19 and
-        # again on v3.3.25 (both the primary attempt and its retry, identically) —
-        # docker-modern.yml already pins this step and has had zero arm64 crashes across
-        # its last 5 runs, which is why this is believed to be the actual fix rather than
-        # another layer of containment like the timeout/retry/verify steps below.
+        # again on v3.3.25 — docker-modern.yml already pins this step and has had zero
+        # arm64 crashes across its last 5 runs, which is why this is believed to be the
+        # actual fix rather than another layer of containment like the
+        # timeout/retry/verify steps below. (It was not: the crash recurred with this
+        # step in place on v3.3.27, 4.1.1, 4.2.12 and 4.2.14.)
         uses: docker/setup-qemu-action@v4
 
       - name: 🐳 Set up Docker Buildx
+        id: buildx
         uses: docker/setup-buildx-action@v4
         with:
           # network=host gives the builder direct access to the registry service
@@ -260,6 +262,43 @@ jobs:
           provenance: true
           sbom: true
 
+      # The retry needs a new builder. On the old one it never builds anything: the
+      # timed-out primary's BuildKit solve is still running in that builder's container,
+      # so the retry's identical solve attaches to the hung vertex and replays its log.
+      # 4.2.14 (run 46425133396) showed this: two seconds into the retry, its log printed
+      # the primary's syft line with the primary's 13:12:08 timestamp and the same QEMU
+      # crash at the same 35.89 s offset, then sat until its own timeout. The earlier
+      # "primary and retry crashed identically" releases were probably the same thing.
+      - name: 🧹 Remove the Hung Builder
+        if: steps.docker-build.outcome == 'failure' || steps.docker-build.outcome == 'cancelled'
+        # Bounded and continue-on-error: if the removal itself hangs or fails, the retry
+        # still runs (on whatever builder is current) and the scan-image check below
+        # reports the outcome, as before this step existed.
+        timeout-minutes: 3
+        continue-on-error: true
+        env:
+          HUNG_BUILDER: ${{ steps.buildx.outputs.name }}
+        # rm stops the builder's container, which kills the hung emulated process with it.
+        # The first setup-buildx step's post-job cleanup checks that its builder still
+        # exists before removing it, so removing it here leaves nothing for it to fail on.
+        # The listing records whether that container is really gone, so the next hung
+        # release shows in its own log whether the retry ran clear of the old solve.
+        run: |
+          rc=0
+          docker buildx rm "$HUNG_BUILDER" || rc=$?
+          echo "BuildKit containers still present for ${HUNG_BUILDER} (expected: none):"
+          docker ps -a --filter "name=buildx_buildkit_${HUNG_BUILDER}" --format '{{.Names}} {{.Status}}'
+          exit "$rc"
+
+      - name: 🐳 Set up a Fresh Buildx Builder
+        id: buildx-retry
+        if: steps.docker-build.outcome == 'failure' || steps.docker-build.outcome == 'cancelled'
+        timeout-minutes: 3
+        continue-on-error: true
+        uses: docker/setup-buildx-action@v4
+        with:
+          driver-opts: network=host
+
       - name: 🔄 Retry Build on Failure
         id: docker-build-retry
         # A timed-out docker-build doesn't reliably report one specific outcome: the
@@ -288,6 +327,11 @@ jobs:
         continue-on-error: true
         uses: docker/build-push-action@v7
         with:
+          # Named, not left to `docker buildx use`, so this attempt cannot land on the hung
+          # builder. Empty only if the fresh builder step failed; buildx then picks its
+          # current builder: the hung one if its removal failed too, otherwise the daemon's
+          # default docker-driver builder (removal does not reset buildx's `current`).
+          builder: ${{ steps.buildx-retry.outputs.name }}
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
@@ -307,10 +351,11 @@ jobs:
         # pushed an image used to reach Trivy anyway. Trivy then failed with
         # MANIFEST_UNKNOWN, and the alert at the end of this job reported "HIGH/CRITICAL
         # vulnerabilities" for an image that was never built. This is the flaky QEMU crash
-        # in the linux/arm64 `npm ci` (v3.3.19, .20, .25, .27, 4.1.1, 4.2.12); re-running
-        # the failed jobs has fixed it every time. The check probes the registry, not the
-        # build steps' outcomes: when the build action's wrapper hangs after a successful
-        # push, both steps time out but the image is there, and the scan should go ahead.
+        # in the linux/arm64 `npm ci` (v3.3.19, .20, .25, .27, 4.1.1, 4.2.12, 4.2.14);
+        # re-running the failed jobs has fixed it every time. The check probes the registry,
+        # not the build steps' outcomes: when the build action's wrapper hangs after a
+        # successful push, both steps time out but the image is there, and the scan should
+        # go ahead.
         env:
           PRIMARY_OUTCOME: ${{ steps.docker-build.outcome }}
           RETRY_OUTCOME: ${{ steps.docker-build-retry.outcome }}
