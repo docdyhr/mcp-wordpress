@@ -153,9 +153,11 @@ next even-numbered LTS line together with `engines` and the CI matrix). `@vitest
 **An `overrides` entry stays inside the major its requirers declare when that major has a patched release**: an override
 replaces the requirer's range in both directions, and `npm ls` flags neither. `fast-uri` is held at `>=3.1.9 <4.0.0`
 because `ajv` 8 (production, via `@modelcontextprotocol/sdk`) declares `^3.0.1` and every fast-uri advisory either lists
-a 3.x fix or does not affect 3.x. Before adding or raising an override, read the advisory's fix for each major. Drop an
-override once it no longer lifts any requirer to a patched release that the requirer's own range cannot reach. A pin
-whose target is itself vulnerable lifts nobody: `readdir-glob` (`^10.2.2`, via archiver) stays on minimatch 10.x, inside
+a 3.x fix or does not affect 3.x. Before adding or raising an override, read the advisory's fix for each major. Keep an
+override while a requirer's range still admits an affected version and the override selects a patched one inside that
+range, as the `fast-uri` floor does. Drop it once it selects no patched release: either no requirer's range admits an
+affected version any more (`re2js`, once markdownlint pinned 2.9.1), or its target is itself vulnerable. A pin to a
+vulnerable version lifts nobody: `readdir-glob` (`^10.2.2`, via archiver) stays on minimatch 10.x, inside
 GHSA-g3hv-75wg-m249, which only 11.0.1 fixes (Dependabot alert #93, dismissed as dev-only).
 
 **Production Docker image has no npm**: `Dockerfile`'s production stage removes the `node:22-alpine` base image's
