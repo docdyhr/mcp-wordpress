@@ -119,14 +119,18 @@ this stack. `main-ci.yml` (4-suite × Node-version matrix), `wordpress-compatibi
 `release.yml` (DXT + Docker Hub + npm in one pipeline), `docker-modern.yml`, `dependency-review.yml` are all
 project-specific by design. `/repo-audit` flags these as P1 — expected and accepted.
 
-**Every `uses:` is pinned to a full commit SHA**, with its version as a trailing comment
-(`uses: docker/setup-buildx-action@<40-hex sha> # v4.4.1`), in every workflow and any composite action under `.github/`.
-A tag can be moved to new code that then runs with this repo's token and secrets; a SHA cannot. Resolve a new pin with
+**Every `uses:` that names another repository is pinned to a full commit SHA**, with its version as a trailing comment
+on the same line (`uses: docker/setup-buildx-action@<40-hex sha> # v4.4.1`), in every workflow, any composite action
+under `.github/` and any script that writes a workflow (`scripts/adjust-branch-protection.sh`). Two forms are exempt
+because they cannot take a SHA: a local action (`uses: ./path`) runs this checkout's own code, and a Docker action
+(`uses: docker://image`) is pinned by image digest instead (`docker://image@sha256:<64 hex>`). A tag can be moved to new
+code that then runs with this repo's token and secrets; a SHA cannot. Resolve a new pin with
 `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`, never by hand, and write the most specific `vX.Y.Z` tag on that
 commit in the comment. Dependabot's `github-actions` entry (`directory: "/"`, which covers `.github/workflows/`) bumps
 the SHA and the comment together. A composite action added under `.github/actions/` needs its directory added to that
-entry (`directories:`), or its pins go stale. `tests/workflow-action-pins.test.js` (batch 4) fails on any tag, branch or
-uncommented pin; it does not check that the comment names the pinned commit's version.
+entry (`directories:`), or its pins go stale; Dependabot does not see the script's templates, so bump those by hand.
+`tests/workflow-action-pins.test.js` (batch 4) fails on any tag, branch, missing or malformed version comment, or
+flow-style `uses:`; it does not check that the comment names the pinned commit's version.
 
 **Claude workflows authenticate with the owner's subscription token**: `claude.yml` (`@claude` mentions) and
 `claude-code-review.yml` (PR opens and pushes from a same-repo branch, unless the event's sender is a bot) pass
