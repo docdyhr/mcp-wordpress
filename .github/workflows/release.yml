@@ -48,7 +48,7 @@ jobs:
       new-release-version: ${{ steps.semantic.outputs.new_release_version }}
     steps:
       - name: 📥 Checkout Code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           # Use RELEASE_TOKEN if available for bypassing branch protection rules
@@ -56,7 +56,7 @@ jobs:
           token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: 📦 Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "npm"
@@ -94,7 +94,7 @@ jobs:
 
       - name: 🏷️ Semantic Release
         id: semantic
-        uses: cycjimmy/semantic-release-action@v8
+        uses: cycjimmy/semantic-release-action@ad51787758d9654d5a75150a89a6fa9b3ccef95e # v8.1.4
         with:
           extra_plugins: |
             @semantic-release/changelog@7.0.0
@@ -136,7 +136,7 @@ jobs:
           - 5000:5000
     steps:
       - name: 📥 Checkout Release Tag
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Build the released commit, as dxt-package does. The pushed commit (github.sha) lacks
           # the release commit's version bump, so its package.json names the previous version.
@@ -156,17 +156,17 @@ jobs:
         # docker-modern.yml already pins this step and has had zero arm64 crashes across
         # its last 5 runs, which is why this is believed to be the actual fix rather than
         # another layer of containment like the timeout/retry/verify steps below.
-        uses: docker/setup-qemu-action@v4
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: 🐳 Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           # network=host gives the builder direct access to the registry service
           # container on localhost:5000 (see the services block above).
           driver-opts: network=host
 
       - name: 🔐 Log in to Docker Hub
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: docker.io
           username: ${{ secrets.DOCKER_USERNAME }}
@@ -200,7 +200,7 @@ jobs:
 
       - name: 📝 Extract Metadata
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: docker.io/docdyhr/mcp-wordpress
           tags: |
@@ -243,7 +243,7 @@ jobs:
         # instead of consuming the run's entire time budget.
         timeout-minutes: 30
         continue-on-error: true
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -286,7 +286,7 @@ jobs:
         if: steps.docker-build.outcome == 'failure' || steps.docker-build.outcome == 'cancelled'
         timeout-minutes: 30
         continue-on-error: true
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -361,7 +361,7 @@ jobs:
         env:
           TRIVY_INSECURE: "true"
           TRIVY_PLATFORM: linux/amd64
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: "image"
           image-ref: localhost:5000/mcp-wordpress:scan
@@ -374,7 +374,7 @@ jobs:
         env:
           TRIVY_INSECURE: "true"
           TRIVY_PLATFORM: linux/arm64
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: "image"
           image-ref: localhost:5000/mcp-wordpress:scan
@@ -404,7 +404,7 @@ jobs:
           docker buildx imagetools create "${tag_args[@]}" localhost:5000/mcp-wordpress:scan
 
       - name: 📝 Update Docker Hub Description
-        uses: peter-evans/dockerhub-description@v5
+        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
@@ -465,14 +465,14 @@ jobs:
       contents: write
     steps:
       - name: 📥 Checkout Release Tag
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Checkout the release tag so package.json has the bumped version
           ref: v${{ needs.semantic-release.outputs.new-release-version }}
           fetch-depth: 0
 
       - name: 📦 Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "npm"
@@ -501,7 +501,7 @@ jobs:
           node -e "const m = require('./package.json'); if (m.version !== '${{ needs.semantic-release.outputs.new-release-version }}') { console.error('Version mismatch:', m.version, 'vs', '${{ needs.semantic-release.outputs.new-release-version }}'); process.exit(1); } else { console.log('Version verified:', m.version); }"
 
       - name: 📤 Upload DXT Package to Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: v${{ needs.semantic-release.outputs.new-release-version }}
           files: mcp-wordpress.dxt
