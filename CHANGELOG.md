@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.16](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.15...v4.2.16) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+- **deps:** raise zod floor to ^4.6.6 (GHSA-mrhx-c7xc-m3w5)
+  ([#403](https://github.com/docdyhr/mcp-wordpress/issues/403))
+  ([e32345d](https://github.com/docdyhr/mcp-wordpress/commit/e32345dc83a6814f6df70bc8307126b24de57fc8))
+
 ## [4.2.15](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.14...v4.2.15) (2026-12-01)
 
 ### 🐛 Bug Fixes
