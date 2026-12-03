@@ -25,9 +25,12 @@ const froms = fromLines
   .map((line) => line.match(/^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?\s*$/i))
   .filter(Boolean)
   .map(([, image, stage]) => ({ image, stage }));
-// Stage names are case-insensitive. A FROM that names an earlier stage builds on it and pulls nothing.
-const stageNames = new Set(froms.map((from) => from.stage?.toLowerCase()).filter(Boolean));
-const external = froms.filter((from) => !stageNames.has(from.image.toLowerCase()));
+// A FROM that names a stage declared on an EARLIER FROM builds on it and pulls nothing; Docker resolves no forward
+// reference, so a name matching only a later stage is an image pull. Stage names are case-insensitive.
+const external = froms.filter(
+  (from, i) =>
+    !froms.slice(0, i).some((earlier) => earlier.stage && earlier.stage.toLowerCase() === from.image.toLowerCase()),
+);
 
 const PINNED = /^node:(\d+)\.(\d+)\.(\d+)-alpine@sha256:[0-9a-f]{64}$/;
 
