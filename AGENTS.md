@@ -133,6 +133,11 @@ OAuth token and would silently resume API billing. A PR cannot exercise its own 
 action exits early ("Skipping action due to workflow validation") and the check shows green, and `@claude` issue
 comments run the default branch's copy. So an auth change is verified only by the first run after merge.
 
+**No workflow uses `pull_request_target`**: GitHub restricts it on public repositories by default, and a restricted run
+ends in `startup_failure` with no job and no log (the reason is only in the run page's annotation). `labeler.yml` runs
+on `pull_request`, which grants its `permissions` to same-repo and Dependabot PRs; a fork PR's token stays read-only, so
+the job skips forks. `tests/workflow-triggers.test.js` (batch 4) fails on any `pull_request_target` trigger.
+
 **`.github/dependabot.yml` fails as a whole**: one invalid value makes GitHub reject the entire file. Dependabot keeps
 using the last valid version, if there is one, so edits silently stop taking effect. The only trace is a failing
 `.github/dependabot.yml` check run on the commit that changed the file. That check is not required, so it was ignored

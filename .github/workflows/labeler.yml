@@ -1,12 +1,20 @@
 name: PR Labeler
+# `pull_request`, not `pull_request_target`: GitHub restricts `pull_request_target` on public repositories by default
+# (a restricted run ends in startup_failure). A `pull_request` run gets this file's `permissions` on same-repo and
+# Dependabot PRs; a fork PR's token stays read-only, so the job skips forks instead of failing.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 permissions:
   contents: read
   pull-requests: write
+# A newer push cancels the run still labelling the previous diff.
+concurrency:
+  group: labeler-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
   label:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
