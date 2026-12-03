@@ -94,15 +94,22 @@ describe("release.yml native Docker build", () => {
     const confirm = step(publish, (s) => String(s.name ?? "").includes("Confirm the Scan Image Exists"));
     const want = confirm.run.match(/for want in ([^;]+);/);
     expect(want).not.toBeNull();
+    // The missing-platform branch must fail the step, not just report.
+    expect(confirm.run).toMatch(/\*\)\s*\n\s*echo "::error[^\n]*has no \$\{want\} image[^\n]*\n\s*exit 1\n/);
     expect(want[1].trim().split(/\s+/).sort()).toEqual(matrix.map((m) => m.platform).sort());
 
     const promoteIndex = publish.steps.findIndex(runIncludes('docker buildx imagetools create "${tag_args[@]}"'));
     expect(promoteIndex).toBeGreaterThan(0);
+    expect(publish.steps[promoteIndex].run).toContain(
+      'docker buildx imagetools create "${tag_args[@]}" localhost:5000/mcp-wordpress:scan',
+    );
     for (const m of matrix) {
       const scanIndex = publish.steps.findIndex(
         (s) => usesAction("aquasecurity/trivy-action")(s) && s.env?.TRIVY_PLATFORM === m.platform,
       );
       expect(scanIndex).toBeGreaterThan(publish.steps.indexOf(confirm));
+      // The scans must read the tag the promote step copies, not some other image.
+      expect(publish.steps[scanIndex].with["image-ref"]).toBe("localhost:5000/mcp-wordpress:scan");
       expect(scanIndex).toBeLessThan(promoteIndex);
     }
   });

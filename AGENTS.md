@@ -99,17 +99,13 @@ that push non-fast-forward, so the run fails before publishing and the queued ru
 release commit's `package.json` version bump.
 
 **Each Docker platform builds on a native runner**: `docker-build` is a matrix of two jobs, linux/amd64 on
-`ubuntu-latest` and linux/arm64 on `ubuntu-24.04-arm`. Under QEMU on the x64 runner the arm64 `npm ci` crashed with
-`uncaught target signal 4` on about half of all releases (4.2.16 and 4.2.18 shipped no image), and neither a pinned QEMU
-nor a retry on a fresh builder stopped it. Each build writes an OCI archive with its attestations and uploads it as the
-`docker-image-<slug>` artifact; nothing is pushed from a build job. `docker-publish` copies both archives into its local
-scan registry with `skopeo copy --all --preserve-digests`, merges them into one tag with
-`docker buildx imagetools create`, scans each platform with Trivy and only then promotes. Do not reintroduce
-`setup-qemu-action` or a multi-platform `platforms:` list here. A failed build is re-run with
-`gh run rerun <run-id> --failed`, which rebuilds only the failed platform (the artifacts are kept 7 days, so the other
-platform's archive is still there). No PR CI run reaches these jobs, so `tests/release-docker-native.test.js` guards the
-shape: the runner architecture per platform, the archive and artifact names on both sides, and the platform lists in the
-assemble and confirm steps.
+`ubuntu-latest` and linux/arm64 on `ubuntu-24.04-arm`. Do not reintroduce `setup-qemu-action` or a multi-platform
+`platforms:` list: emulated arm64 builds crash in `npm ci`. Each build writes an OCI archive with its attestations and
+uploads it as the `docker-image-<slug>` artifact; nothing is pushed from a build job. `docker-publish` copies both
+archives into its local scan registry with `skopeo copy --all --preserve-digests`, merges them into one tag with
+`docker buildx imagetools create`, scans each platform with Trivy and only then promotes. A failed build is re-run with
+`gh run rerun <run-id> --failed`, which rebuilds only the failed platform while the other's artifact lasts (30 days).
+`tests/release-docker-native.test.js` guards this shape, since no PR CI run reaches these jobs.
 
 **`engines.node` (`>=22.22.2`) follows the dev tooling, not the server**: lint-staged 17, nock 15, the semantic-release
 changelog and git plugins, and markdownlint-cli (through `ini` 7) need it. Those plugins and `ini` 7 also reject Node 23

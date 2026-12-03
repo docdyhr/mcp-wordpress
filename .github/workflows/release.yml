@@ -202,16 +202,18 @@ jobs:
           name: docker-image-${{ matrix.slug }}
           path: ${{ runner.temp }}/image.tar
           if-no-files-found: error
-          # A week, so `gh run rerun --failed` days after a one-platform failure still
-          # finds the other platform's archive: only the failed leg rebuilds.
-          retention-days: 7
+          # 30 days, so `gh run rerun --failed` long after a one-platform failure still
+          # finds the other platform's archive: only the failed leg rebuilds. Past that,
+          # the assemble step names the expired archive and the job to re-run with it.
+          retention-days: 30
           # The layers are already gzip-compressed.
           compression-level: 0
 
   # 🐳 Docker Publish
   docker-publish:
     name: 🐳 Publish to Docker Hub
-    runs-on: ubuntu-latest
+    # Pinned, not ubuntu-latest: the assemble step needs skopeo, which this image ships.
+    runs-on: ubuntu-24.04
     needs: [semantic-release, docker-build]
     if: needs.semantic-release.outputs.new-release-published == 'true'
     # Backstop against the default 6h job timeout. The builds run in docker-build; this job
@@ -293,7 +295,7 @@ jobs:
           path: ${{ runner.temp }}/images
 
       - name: 🧩 Assemble the Multi-platform Image in the Local Scan Registry
-        # skopeo (preinstalled on the ubuntu-24.04 runner image) copies each OCI archive,
+        # skopeo (preinstalled on the pinned ubuntu-24.04 runner image) copies each OCI archive,
         # attestations included, to its own tag; --preserve-digests fails the copy rather
         # than let it rewrite a manifest, so the digests docker-build produced are the
         # ones scanned and shipped. imagetools create then merges the two indexes into
@@ -305,14 +307,14 @@ jobs:
         run: |
           set -euo pipefail
           if ! command -v skopeo >/dev/null; then
-            echo "::error title=skopeo Missing::This runner image has no skopeo. Pin docker-publish's runs-on to ubuntu-24.04 or install skopeo before this step."
+            echo "::error title=skopeo Missing::This runner image has no skopeo. Install it before this step, or move runs-on back to an image that ships it."
             exit 1
           fi
           sources=()
           for slug in linux-amd64 linux-arm64; do
             archive="${IMAGES}/docker-image-${slug}/image.tar"
             if [ ! -f "$archive" ]; then
-              echo "::error title=Docker Build Produced No Image::No ${slug} archive at ${archive}. Downloaded:"
+              echo "::error title=Docker Build Produced No Image::No ${slug} archive at ${archive}. If its build job succeeded more than 30 days ago, the artifact has expired: re-run that job too (gh run rerun --job <its job id>), then this one. Downloaded:"
               find "$IMAGES" -maxdepth 2
               exit 1
             fi
@@ -556,7 +558,8 @@ jobs:
       - name: 🚨 Failure Notification
         if:
           needs.semantic-release.result == 'failure' || needs.docker-build.result == 'failure' ||
-          needs.docker-publish.result == 'failure' || needs.dxt-package.result == 'failure'
+          needs.docker-build.result == 'cancelled' || needs.docker-publish.result == 'failure' ||
+          needs.dxt-package.result == 'failure'
         run: |
           echo "❌ Release had failures!"
           echo "Please check the workflow logs and fix any issues."
