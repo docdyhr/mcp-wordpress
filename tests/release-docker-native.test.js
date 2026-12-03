@@ -103,6 +103,7 @@ describe("release.yml native Docker build", () => {
     expect(publish.steps[promoteIndex].run).toContain(
       'docker buildx imagetools create "${tag_args[@]}" localhost:5000/mcp-wordpress:scan',
     );
+    expect(publish["continue-on-error"]).toBeUndefined();
     for (const m of matrix) {
       const scanIndex = publish.steps.findIndex(
         (s) => usesAction("aquasecurity/trivy-action")(s) && s.env?.TRIVY_PLATFORM === m.platform,
@@ -110,6 +111,13 @@ describe("release.yml native Docker build", () => {
       expect(scanIndex).toBeGreaterThan(publish.steps.indexOf(confirm));
       // The scans must read the tag the promote step copies, not some other image.
       expect(publish.steps[scanIndex].with["image-ref"]).toBe("localhost:5000/mcp-wordpress:scan");
+      // A finding must stop the job: the scan fails on HIGH/CRITICAL and nothing lets the job carry on past it.
+      const scan = publish.steps[scanIndex];
+      expect(String(scan.with["exit-code"])).toBe("1");
+      expect(scan.with.severity).toContain("CRITICAL");
+      expect(scan.with.severity).toContain("HIGH");
+      expect(scan["continue-on-error"]).toBeUndefined();
+      expect(scan.if).toBeUndefined();
       expect(scanIndex).toBeLessThan(promoteIndex);
     }
   });
