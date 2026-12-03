@@ -117,7 +117,11 @@ describe("release.yml native Docker build", () => {
       expect(scan.with.severity).toContain("CRITICAL");
       expect(scan.with.severity).toContain("HIGH");
       expect(scan["continue-on-error"]).toBeUndefined();
+      // Deliberately strict: any condition here, even always() or a platform guard, can skip the gate.
       expect(scan.if).toBeUndefined();
+      // Inputs that drop findings before the exit code sees them.
+      expect(String(scan.with["ignore-unfixed"] ?? "false")).toBe("false");
+      expect(scan.with.trivyignores).toBeUndefined();
       expect(scanIndex).toBeLessThan(promoteIndex);
     }
   });
