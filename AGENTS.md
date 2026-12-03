@@ -134,6 +134,18 @@ entry (`directories:`), or its pins go stale; Dependabot does not see the script
 `tests/workflow-action-pins.test.js` (batch 4) fails on any tag, branch, missing or malformed version comment, or
 flow-style `uses:`; it does not check that the comment names the pinned commit's version.
 
+**The Dockerfile's base image is pinned the same way**: both `FROM` lines name a full Node version tag plus the digest
+of that tag's multi-platform image index (`node:22.23.5-alpine@sha256:<64 hex>`). Take the digest from the top-level
+`Digest` of `docker buildx imagetools inspect node:<tag>`, never from one platform's manifest, which would hand the
+other platform's build the wrong architecture. Keep the full version tag: each Dependabot `docker` PR then names the
+Node patch or minor it moves to, tag and digest together (`chore`, so no release; the image takes it at the next
+release), and the pin keeps moving even where Dependabot suppresses digest-only refreshes of an unchanged versioned tag.
+A Node security release therefore reaches the image only after that PR merges and the next release runs. Dependabot
+rewrites only literal `FROM` lines, so the image may not come from an `ARG`, and the `base.name` label names the Node
+line (`node:22-alpine`), which those bumps leave unchanged. `tests/dockerfile-base-pin.test.js` fails on a tag-only or
+short-tag pin, an `ARG` image, a `FROM` it cannot parse, stages on different bases, a label naming another major, or a
+version below `engines.node`.
+
 **Claude workflows authenticate with the owner's subscription token**: `claude.yml` (`@claude` mentions) and
 `claude-code-review.yml` (PR opens and pushes from a same-repo branch, unless the event's sender is a bot) pass
 `claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` to `anthropics/claude-code-action` (v1 line), so their
