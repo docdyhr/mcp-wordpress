@@ -10,7 +10,7 @@
 import { readFileSync, readdirSync, existsSync } from "fs";
 import { fileURLToPath } from "url";
 import { basename, dirname, join, relative } from "path";
-import { parseDocument } from "yaml";
+import { isAlias, parseDocument } from "yaml";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SHA_REF = /^[^@\s]+@[0-9a-f]{40}$/;
@@ -38,12 +38,14 @@ const files = [...workflowFiles, ...actionFiles];
 
 /** The `uses:` value nodes GitHub reads: job-level reusable workflows, job steps and composite-action steps. */
 function usesNodes(doc) {
-  const items = (collection) => collection?.items ?? [];
-  const jobs = items(doc.get("jobs")).map((pair) => pair.value);
+  // A job or step written as an alias (`- *step`) is the anchored node; GitHub runs it, so inspect that node
+  const resolve = (node) => (isAlias(node) ? node.resolve(doc) : node);
+  const items = (collection) => resolve(collection)?.items?.map(resolve) ?? [];
+  const jobs = items(doc.get("jobs", true)).map((pair) => resolve(pair.value));
   return [
     ...jobs.map((job) => job?.get?.("uses", true)),
-    ...jobs.flatMap((job) => items(job?.get?.("steps"))).map((step) => step?.get?.("uses", true)),
-    ...items(doc.getIn(["runs", "steps"])).map((step) => step?.get?.("uses", true)),
+    ...jobs.flatMap((job) => items(job?.get?.("steps", true))).map((step) => step?.get?.("uses", true)),
+    ...items(doc.getIn(["runs", "steps"], true)).map((step) => step?.get?.("uses", true)),
   ].filter((node) => node !== undefined);
 }
 
@@ -69,17 +71,19 @@ const refs = files.flatMap((path) => {
   });
 });
 
-/** `uses: owner/repo@ref` lines as written, for files that are not YAML themselves. */
+// A `uses:` key as written on a line: block style (`uses:`, `- uses:`) or inside a flow map (`- { uses: ... }`)
+const USES_KEY = /^(?:-\s+)?(?:\{\s*)?uses:\s*|[{,]\s*uses:\s*/;
+
+/** `uses:` lines as written, for files that are not YAML themselves; local `./` actions need no pin. */
 function usesLines(text) {
   return text
     .split("\n")
-    .map((line, index) => ({
-      value: line.trim().replace(/^(-\s+)?uses:\s*/, ""),
-      line: line.trim(),
-      number: index + 1,
-    }))
-    .filter(({ line }) => /^(-\s+)?uses:\s*[^\s@]+@/.test(line))
-    .filter(({ value }) => !value.startsWith("./") && !value.startsWith("docker://"));
+    .map((line, index) => {
+      const trimmed = line.trim().replace(/\r$/, "");
+      const key = trimmed.match(USES_KEY);
+      return { value: key ? trimmed.slice(key.index + key[0].length) : "", key, number: index + 1 };
+    })
+    .filter(({ key, value }) => key && value !== "" && !value.startsWith("./"));
 }
 
 // Scripts that write workflows (scripts/adjust-branch-protection.sh) must generate pinned ones too
@@ -99,10 +103,12 @@ describe("GitHub Actions references", () => {
 
   it("reads uses: lines from text, so an empty generator scan means there are none", () => {
     // Same count as the parser on a real workflow, so the line pattern is known to match pinned lines
-    const sample = workflowFiles[0];
-    const parsed = refs.filter((ref) => ref.file === relative(root, sample) && isRemote(ref.uses));
-    expect(parsed.length).toBeGreaterThan(0);
-    expect(usesLines(readFileSync(sample, "utf8")).length).toBe(parsed.length);
+    const remoteIn = (path) => refs.filter((ref) => ref.file === relative(root, path) && isRemote(ref.uses));
+    // the first workflow that runs a remote action, not whichever file the directory lists first
+    const sample = workflowFiles.find((path) => remoteIn(path).length > 0);
+    expect(sample).toBeDefined();
+    const lines = usesLines(readFileSync(sample, "utf8")).filter(({ value }) => !value.startsWith("docker://"));
+    expect(lines.length).toBe(remoteIn(sample).length);
   });
 
   it.each(refs.map((ref) => [`${ref.file}:${ref.line}: ${ref.uses}`, ref]))(
@@ -129,6 +135,11 @@ describe("GitHub Actions references", () => {
   it.each(generatorLines.map((entry) => [`${entry.file}:${entry.number}`, entry]))(
     "%s generates a pinned, commented uses: line",
     (_label, { value }) => {
+      // A flow map (`{ uses: x@sha }`) leaves ` }` after the value and fails, as it does in a workflow
+      if (value.startsWith("docker://")) {
+        expect(value).toMatch(DOCKER_DIGEST);
+        return;
+      }
       expect(value).toMatch(PINNED_LINE);
     },
   );
