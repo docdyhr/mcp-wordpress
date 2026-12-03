@@ -144,7 +144,9 @@ A Node security release therefore reaches the image only after that PR merges an
 rewrites only literal `FROM` lines, so the image may not come from an `ARG`, and the `base.name` label names the Node
 line (`node:22-alpine`), which those bumps leave unchanged. `tests/dockerfile-base-pin.test.js` fails on a tag-only or
 short-tag pin, an `ARG` image, a `FROM` it cannot parse, stages on different bases, a label naming another major, or a
-version below `engines.node`.
+version below `engines.node`. It runs offline, so only the form is checked there: `docker-modern.yml`'s pull_request job
+("Verify the Base Image Pin") resolves each pinned `FROM` against the registry and fails unless it is an image index
+listing linux/amd64 and linux/arm64, which catches a per-platform or nonexistent digest before release.
 
 **Claude workflows authenticate with the owner's subscription token**: `claude.yml` (`@claude` mentions) and
 `claude-code-review.yml` (PR opens and pushes from a same-repo branch, unless the event's sender is a bot) pass

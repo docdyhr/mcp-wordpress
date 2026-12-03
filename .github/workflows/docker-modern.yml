@@ -56,6 +56,31 @@ jobs:
       - name: 🐳 Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
+      - name: 🔎 Verify the Base Image Pin
+        # tests/dockerfile-base-pin.test.js checks the pin's form offline; only the registry can say
+        # whether the digest exists and is a multi-platform index. The test build below is amd64 only,
+        # and linux/arm64 first builds at release, so a per-platform or missing digest would otherwise
+        # surface there. Each digest-pinned FROM must resolve to an image index listing both
+        # release platforms.
+        run: |
+          set -euo pipefail
+          refs=$(sed -n -E 's/^[[:space:]]*FROM[[:space:]]+(--platform=[^[:space:]]+[[:space:]]+)?([^[:space:]]+@sha256:[0-9a-f]{64}).*$/\2/Ip' Dockerfile | sort -u)
+          if [ -z "$refs" ]; then
+            echo "::error title=No Pinned Base::Dockerfile has no digest-pinned FROM"
+            exit 1
+          fi
+          for ref in $refs; do
+            raw=$(docker buildx imagetools inspect --raw "$ref")
+            platforms=$(jq -r '.manifests[]?.platform | select(. != null and .os != "unknown") | "\(.os)/\(.architecture)"' <<<"$raw" | sort -u)
+            for want in linux/amd64 linux/arm64; do
+              if ! grep -qx "$want" <<<"$platforms"; then
+                echo "::error title=Base Pin Not a Multi-platform Index::$ref lists no $want (mediaType $(jq -r '.mediaType' <<<"$raw"))"
+                exit 1
+              fi
+            done
+            echo "$ref: $(paste -sd' ' - <<<"$platforms")"
+          done
+
       - name: 📝 Extract Metadata (Test)
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
