@@ -5,14 +5,17 @@ release process encounters issues.
 
 ## 🔁 "Docker Build Produced No Image" in a release run
 
-The `🐳 Publish to Docker Hub` job in `release.yml` builds into a local registry (`localhost:5000`), scans that image
-with Trivy, and only then copies it to Docker Hub. When both build attempts fail, the `🔎 Confirm the Scan Image Exists`
-step stops the job with a `Docker Build Produced No Image` error, and nothing is scanned or published. npm, the GitHub
-release and the DXT package are separate jobs and are not affected.
+`release.yml` builds each platform in its own `🐳 Build Docker Image (<platform>)` job, linux/arm64 on a native arm64
+runner. The `🐳 Publish to Docker Hub` job then assembles both into a local registry (`localhost:5000`), scans that
+image with Trivy, and only then copies it to Docker Hub. When an archive is missing or the assembled image lacks a
+platform, the job stops with a `Docker Build Produced No Image` error, and nothing is scanned or published. npm, the
+GitHub release and the DXT package are separate jobs and are not affected.
 
-The usual cause is a QEMU crash in the `linux/arm64` build's `npm ci` (`qemu: uncaught target signal 4` or `11` in the
-build step's log). It is intermittent, and re-running the failed jobs has fixed it every time (v3.3.19, .20, .25, .27,
-4.1.1, 4.2.12). The error line names the exact command:
+A failed build job is the more common case: it shows red, `🐳 Publish to Docker Hub` shows as skipped, and this error
+never prints. Either way, read the failed build job's log first. Until 4.2.18 the usual cause was a QEMU crash in the
+emulated `linux/arm64` build's `npm ci` (`qemu: uncaught target signal 4` or `11`); the native arm64 runner removed the
+emulator. For a transient failure (a registry or cache timeout), re-run the failed jobs. Only the failed platform
+rebuilds:
 
 ```bash
 gh run rerun <run-id> --repo docdyhr/mcp-wordpress --failed
@@ -155,8 +158,8 @@ docker inspect docdyhr/mcp-wordpress:2.0.4 | jq '.[].Config.Labels'
 
 The release workflow now includes:
 
-- **Retry Mechanism**: Automatic retry on Docker build failure or timeout, on a fresh buildx builder (the hung builder
-  is removed first, so the retry really rebuilds)
+- **Native Builds**: Each platform builds on a runner of its own architecture, so no build runs under QEMU emulation,
+  and a re-run of the failed jobs rebuilds only the platform that failed
 - **Immediate Verification**: Post-build image validation
 - **Better Error Reporting**: Detailed failure notifications
 - **Graceful Degradation**: Continue if NPM succeeds but Docker fails

@@ -109,31 +109,33 @@ jobs:
   # via its @semantic-release/npm plugin. The fallback was only useful for manual GitHub
   # releases, but those no longer trigger this workflow (release event removed above).
 
-  # 🐳 Docker Publish
-  docker-publish:
-    name: 🐳 Publish to Docker Hub
-    runs-on: ubuntu-latest
+  # 🐳 Docker Build (one native runner per platform)
+  docker-build:
+    name: 🐳 Build Docker Image (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
     needs: semantic-release
     if: needs.semantic-release.outputs.new-release-published == 'true'
-    # Backstop against the default 6h job timeout: the v3.3.19 release run hung for 6h0m
-    # after the linux/arm64 QEMU emulation crashed mid-`npm ci` ("uncaught target signal 4
-    # (Illegal instruction) - core dumped") — docker/build-push-action never returned, so
-    # nothing here failed fast and the retry step below never got a chance to run.
-    timeout-minutes: 75
+    # Each platform builds on a runner of its own architecture. linux/arm64 used to build under
+    # QEMU emulation on the x64 runner, where its `npm ci` crashed with "qemu: uncaught target
+    # signal 4 (Illegal instruction)" on v3.3.19, .20, .25, .27, 4.1.1, 4.2.12, 4.2.14, 4.2.16
+    # and 4.2.18. A pinned QEMU did not stop it, and neither did a retry on a fresh builder
+    # (#402: on 4.2.18 the retry was a real second build and crashed the same way). A native
+    # build runs no emulator at all.
+    timeout-minutes: 30
     permissions:
       contents: read
-      packages: write
-    services:
-      # Local scan registry (item 4 of the security audit remediation plan): the
-      # multi-platform image is built and pushed here first, scanned in place, and
-      # only promoted to Docker Hub once that scan is clean. `driver-opts:
-      # network=host` on the buildx builder below lets it reach `localhost:5000`
-      # directly — Docker's registry client treats localhost as plain HTTP by
-      # default, so no insecure-registry configuration is needed.
-      registry:
-        image: registry:2
-        ports:
-          - 5000:5000
+    strategy:
+      # The other platform's build keeps running when one fails, so `gh run rerun --failed`
+      # rebuilds only the platform that failed.
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+            slug: linux-amd64
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+            slug: linux-arm64
     steps:
       - name: 📥 Checkout Release Tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -144,28 +146,95 @@ jobs:
 
       - name: 🔖 Resolve Release Commit
         id: release-commit
+        # The build date is the release commit's commit time, not the clock: both platform
+        # builds then stamp the same date into their labels and build args.
         run: |
           sha=$(git rev-parse HEAD)
+          date=$(TZ=UTC0 git show -s --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd HEAD)
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-
-      - name: 🐳 Set up QEMU (Multi-platform)
-        # Without this, linux/arm64 emulation falls back to whatever QEMU binfmt the
-        # runner image ships by default, which has crashed mid-`npm ci` with "qemu:
-        # uncaught target signal 4 (Illegal instruction) - core dumped" on v3.3.19 and
-        # again on v3.3.25 — docker-modern.yml already pins this step and has had zero
-        # arm64 crashes across its last 5 runs, which is why this is believed to be the
-        # actual fix rather than another layer of containment like the
-        # timeout/retry/verify steps below. (It was not: the crash recurred with this
-        # step in place on v3.3.27, 4.1.1, 4.2.12 and 4.2.14.)
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+          echo "date=$date" >> "$GITHUB_OUTPUT"
 
       - name: 🐳 Set up Docker Buildx
-        id: buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: 📝 Extract Labels
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          # network=host gives the builder direct access to the registry service
-          # container on localhost:5000 (see the services block above).
-          driver-opts: network=host
+          images: docker.io/docdyhr/mcp-wordpress
+          labels: |
+            org.opencontainers.image.title=MCP WordPress Server
+            org.opencontainers.image.description=Complete WordPress MCP Server with 71 management tools, intelligent caching, and real-time monitoring
+            org.opencontainers.image.version=${{ needs.semantic-release.outputs.new-release-version || github.ref_name }}
+            org.opencontainers.image.revision=${{ steps.release-commit.outputs.sha }}
+            org.opencontainers.image.created=${{ steps.release-commit.outputs.date }}
+            org.opencontainers.image.source=https://github.com/docdyhr/mcp-wordpress
+            org.opencontainers.image.url=https://github.com/docdyhr/mcp-wordpress
+            org.opencontainers.image.documentation=https://github.com/docdyhr/mcp-wordpress#readme
+            org.opencontainers.image.licenses=MIT
+
+      - name: 🏗️ Build the Platform Image
+        id: docker-build
+        # Writes an OCI archive, not a registry push: nothing leaves this job unscanned.
+        # docker-publish loads both archives into its local scan registry, merges them into
+        # one multi-platform image, scans it and only then promotes it to Docker Hub.
+        timeout-minutes: 20
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          outputs: type=oci,dest=${{ runner.temp }}/image.tar
+          labels: ${{ steps.meta.outputs.labels }}
+          # One cache scope per platform: with a shared scope each build's export would
+          # overwrite the other's.
+          cache-from: type=gha,scope=release-${{ matrix.slug }}
+          cache-to: type=gha,mode=max,scope=release-${{ matrix.slug }}
+          build-args: |
+            VERSION=${{ needs.semantic-release.outputs.new-release-version || github.ref_name }}
+            BUILD_DATE=${{ steps.release-commit.outputs.date }}
+            VCS_REF=${{ steps.release-commit.outputs.sha }}
+          provenance: true
+          sbom: true
+
+      - name: 📤 Upload the Platform Image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docker-image-${{ matrix.slug }}
+          path: ${{ runner.temp }}/image.tar
+          if-no-files-found: error
+          # A week, so `gh run rerun --failed` days after a one-platform failure still
+          # finds the other platform's archive: only the failed leg rebuilds.
+          retention-days: 7
+          # The layers are already gzip-compressed.
+          compression-level: 0
+
+  # 🐳 Docker Publish
+  docker-publish:
+    name: 🐳 Publish to Docker Hub
+    runs-on: ubuntu-latest
+    needs: [semantic-release, docker-build]
+    if: needs.semantic-release.outputs.new-release-published == 'true'
+    # Backstop against the default 6h job timeout. The builds run in docker-build; this job
+    # only loads, scans and promotes, so it needs far less than the old 75 minutes.
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    services:
+      # Local scan registry (item 4 of the security audit remediation plan): the
+      # multi-platform image is assembled here first, scanned in place, and only
+      # promoted to Docker Hub once that scan is clean. skopeo, docker buildx
+      # imagetools and Trivy all reach it as `localhost:5000` over plain HTTP.
+      registry:
+        image: registry:2
+        ports:
+          - 5000:5000
+    steps:
+      - name: 📥 Checkout Release Tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The Docker Hub description below is this tag's README.md.
+          ref: v${{ needs.semantic-release.outputs.new-release-version }}
 
       - name: 🔐 Log in to Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -196,10 +265,6 @@ jobs:
           echo "Git tags:"
           git tag --sort=-version:refname | head -5 || true
 
-      - name: 📅 Get Build Date
-        id: build-date
-        run: echo "value=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
-
       - name: 📝 Extract Metadata
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
@@ -209,156 +274,59 @@ jobs:
             type=ref,event=branch
             type=raw,value=${{ needs.semantic-release.outputs.new-release-version }},enable=${{ needs.semantic-release.outputs.new-release-published == 'true' }}
             type=raw,value=latest,enable={{is_default_branch}}
-          labels: |
-            org.opencontainers.image.title=MCP WordPress Server
-            org.opencontainers.image.description=Complete WordPress MCP Server with 71 management tools, intelligent caching, and real-time monitoring
-            org.opencontainers.image.version=${{ needs.semantic-release.outputs.new-release-version || github.ref_name }}
-            org.opencontainers.image.revision=${{ steps.release-commit.outputs.sha }}
-            org.opencontainers.image.created={{date 'YYYY-MM-DDTHH:mm:ssZ'}}
-            org.opencontainers.image.source=https://github.com/docdyhr/mcp-wordpress
-            org.opencontainers.image.url=https://github.com/docdyhr/mcp-wordpress
-            org.opencontainers.image.documentation=https://github.com/docdyhr/mcp-wordpress#readme
-            org.opencontainers.image.licenses=MIT
 
       - name: 🔍 Debug Extracted Tags
         env:
           META_TAGS: ${{ steps.meta.outputs.tags }}
-          META_LABELS: ${{ steps.meta.outputs.labels }}
           META_JSON: ${{ steps.meta.outputs.json }}
         run: |
           echo "Extracted tags:"
           echo "${META_TAGS}"
           echo ""
-          echo "Extracted labels:"
-          echo "${META_LABELS}"
-          echo ""
           echo "Metadata JSON:"
           echo "${META_JSON}" | jq . 2>/dev/null || echo "${META_JSON}"
 
-      - name: 🏗️ Build and Push to Local Scan Registry
-        id: docker-build
-        # Pushes to localhost:5000 (not Docker Hub yet — see the promote step
-        # below) so the actual multi-platform manifest that will ship can be
-        # scanned before anything public happens. Bounded well under the job's
-        # 75m timeout-minutes so a hung/crashed emulation layer (see job-level
-        # comment above) fails fast and leaves time for the retry step below,
-        # instead of consuming the run's entire time budget.
-        timeout-minutes: 30
-        continue-on-error: true
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - name: 📥 Download the Platform Images
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: localhost:5000/mcp-wordpress:scan
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          build-args: |
-            VERSION=${{ needs.semantic-release.outputs.new-release-version || github.ref_name }}
-            BUILD_DATE=${{ steps.build-date.outputs.value }}
-            VCS_REF=${{ steps.release-commit.outputs.sha }}
-          # v6 features
-          provenance: true
-          sbom: true
+          pattern: docker-image-*
+          path: ${{ runner.temp }}/images
 
-      # The retry needs a new builder. On the old one it never builds anything: the
-      # timed-out primary's BuildKit solve is still running in that builder's container,
-      # so the retry's identical solve attaches to the hung vertex and replays its log.
-      # 4.2.14 (run 46425133396) showed this: two seconds into the retry, its log printed
-      # the primary's syft line with the primary's 13:12:08 timestamp and the same QEMU
-      # crash at the same 35.89 s offset, then sat until its own timeout. The earlier
-      # "primary and retry crashed identically" releases were probably the same thing.
-      - name: 🧹 Remove the Hung Builder
-        if: steps.docker-build.outcome == 'failure' || steps.docker-build.outcome == 'cancelled'
-        # Bounded and continue-on-error: if the removal itself hangs or fails, the retry
-        # still runs (on whatever builder is current) and the scan-image check below
-        # reports the outcome, as before this step existed.
-        timeout-minutes: 3
-        continue-on-error: true
+      - name: 🧩 Assemble the Multi-platform Image in the Local Scan Registry
+        # skopeo (preinstalled on the ubuntu-24.04 runner image) copies each OCI archive,
+        # attestations included, to its own tag; --preserve-digests fails the copy rather
+        # than let it rewrite a manifest, so the digests docker-build produced are the
+        # ones scanned and shipped. imagetools create then merges the two indexes into
+        # the one tag the scan and the promote step read. Rehearsed locally with skopeo
+        # 1.13.3 and buildx 0.39: both platforms and both attestation manifests land in
+        # the merged index with their source digests.
         env:
-          HUNG_BUILDER: ${{ steps.buildx.outputs.name }}
-        # rm stops the builder's container, which kills the hung emulated process with it.
-        # The first setup-buildx step's post-job cleanup checks that its builder still
-        # exists before removing it, so removing it here leaves nothing for it to fail on.
-        # The listing records whether that container is really gone, so the next hung
-        # release shows in its own log whether the retry ran clear of the old solve.
+          IMAGES: ${{ runner.temp }}/images
         run: |
-          rc=0
-          docker buildx rm "$HUNG_BUILDER" || rc=$?
-          echo "BuildKit containers still present for ${HUNG_BUILDER} (expected: none):"
-          docker ps -a --filter "name=buildx_buildkit_${HUNG_BUILDER}" --format '{{.Names}} {{.Status}}'
-          exit "$rc"
-
-      - name: 🐳 Set up a Fresh Buildx Builder
-        id: buildx-retry
-        if: steps.docker-build.outcome == 'failure' || steps.docker-build.outcome == 'cancelled'
-        timeout-minutes: 3
-        continue-on-error: true
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-        with:
-          driver-opts: network=host
-
-      - name: 🔄 Retry Build on Failure
-        id: docker-build-retry
-        # A timed-out docker-build doesn't reliably report one specific outcome: the
-        # v3.3.19 incident hit the job-level 6h ceiling, which marks in-progress steps
-        # 'cancelled'; the v3.3.20 incident hit THIS step's own timeout-minutes (added
-        # below) and reported 'failure' instead (confirmed via the Jobs API on that
-        # actual run). Checking only 'failure' would miss the first case; checking only
-        # 'cancelled' would miss the second — hence the explicit OR of both. Deliberately
-        # narrower than `!= 'success'`: that would also match 'skipped' (e.g. if Docker
-        # login fails earlier, docker-build never runs), which would attempt a build
-        # without its prerequisites and mask the real failure. continue-on-error above
-        # means this custom `if:` is evaluated regardless of docker-build's own outcome
-        # (its continue-on-error keeps the job's default success() check passing), and a
-        # step-level timeout below keeps a second hang from burning the rest of the job's
-        # budget.
-        #
-        # continue-on-error here too: on the v3.3.20 release both this step and the
-        # primary attempt above hit their 30m timeout (docker/build-push-action@v6's
-        # wrapper reliably hangs after its actual work finishes in this environment —
-        # not QEMU-crash-specific, since v3.3.20 hit it with no crash at all). Without
-        # continue-on-error, a genuine failure/timeout here would skip every step below
-        # (Trivy scan, promote, verify) and report the whole job failed even when nothing
-        # public was ever affected — this only ever writes to the local scan registry.
-        if: steps.docker-build.outcome == 'failure' || steps.docker-build.outcome == 'cancelled'
-        timeout-minutes: 30
-        continue-on-error: true
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          # Named, not left to `docker buildx use`, so this attempt cannot land on the hung
-          # builder. Empty only if the fresh builder step failed; buildx then picks its
-          # current builder: the hung one if its removal failed too, otherwise the daemon's
-          # default docker-driver builder (removal does not reset buildx's `current`).
-          builder: ${{ steps.buildx-retry.outputs.name }}
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: localhost:5000/mcp-wordpress:scan
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          build-args: |
-            VERSION=${{ needs.semantic-release.outputs.new-release-version || github.ref_name }}
-            BUILD_DATE=${{ steps.build-date.outputs.value }}
-            VCS_REF=${{ steps.release-commit.outputs.sha }}
-          provenance: true
-          sbom: true
+          set -euo pipefail
+          if ! command -v skopeo >/dev/null; then
+            echo "::error title=skopeo Missing::This runner image has no skopeo. Pin docker-publish's runs-on to ubuntu-24.04 or install skopeo before this step."
+            exit 1
+          fi
+          sources=()
+          for slug in linux-amd64 linux-arm64; do
+            archive="${IMAGES}/docker-image-${slug}/image.tar"
+            if [ ! -f "$archive" ]; then
+              echo "::error title=Docker Build Produced No Image::No ${slug} archive at ${archive}. Downloaded:"
+              find "$IMAGES" -maxdepth 2
+              exit 1
+            fi
+            skopeo copy --all --preserve-digests --dest-tls-verify=false \
+              "oci-archive:${archive}" "docker://localhost:5000/mcp-wordpress:scan-${slug}"
+            sources+=("localhost:5000/mcp-wordpress:scan-${slug}")
+          done
+          docker buildx imagetools create -t localhost:5000/mcp-wordpress:scan "${sources[@]}"
 
       - name: 🔎 Confirm the Scan Image Exists
-        # Both build steps above are continue-on-error, so a run in which neither attempt
-        # pushed an image used to reach Trivy anyway. Trivy then failed with
-        # MANIFEST_UNKNOWN, and the alert at the end of this job reported "HIGH/CRITICAL
-        # vulnerabilities" for an image that was never built. This is the flaky QEMU crash
-        # in the linux/arm64 `npm ci` (v3.3.19, .20, .25, .27, 4.1.1, 4.2.12, 4.2.14);
-        # re-running the failed jobs has fixed it every time. The check probes the registry,
-        # not the build steps' outcomes: when the build action's wrapper hangs after a
-        # successful push, both steps time out but the image is there, and the scan should
-        # go ahead.
+        # Reads back what the scan and the promote step will read: the merged tag must
+        # exist and carry both platforms. A merge that silently dropped one would
+        # otherwise ship an image whose missing platform no scan step ever looked at.
         env:
-          PRIMARY_OUTCOME: ${{ steps.docker-build.outcome }}
-          RETRY_OUTCOME: ${{ steps.docker-build-retry.outcome }}
           RERUN_HINT: gh run rerun ${{ github.run_id }} --repo ${{ github.repository }} --failed
         run: |
           set -euo pipefail
@@ -368,11 +336,7 @@ jobs:
           err=$(mktemp)
           if ! index=$(docker buildx imagetools inspect --raw "$image" 2>"$err"); then
             cat "$err"
-            if [ "$PRIMARY_OUTCOME" = success ] || [ "$RETRY_OUTCOME" = success ]; then
-              echo "::error title=Docker Build Produced No Image::Could not read ${image} although a build step succeeded (primary: ${PRIMARY_OUTCOME}, retry: ${RETRY_OUTCOME}), so nothing was scanned or published. Check the registry service and this step's log, then re-run the failed jobs: ${RERUN_HINT}"
-            else
-              echo "::error title=Docker Build Produced No Image::Neither build attempt pushed ${image} (primary: ${PRIMARY_OUTCOME}, retry: ${RETRY_OUTCOME}), so nothing was scanned or published. Read the build steps' logs; for a QEMU crash in the linux/arm64 build, re-run the failed jobs: ${RERUN_HINT}"
-            fi
+            echo "::error title=Docker Build Produced No Image::Could not read ${image} after the assemble step, so nothing was scanned or published. Check the registry service and the assemble step's log, then re-run the failed jobs: ${RERUN_HINT}"
             exit 1
           fi
           # Attestation manifests carry the platform unknown/unknown; skip them.
@@ -563,7 +527,7 @@ jobs:
   post-release:
     name: 🎉 Post-Release Actions
     runs-on: ubuntu-latest
-    needs: [semantic-release, docker-publish, dxt-package]
+    needs: [semantic-release, docker-build, docker-publish, dxt-package]
     if: always() && needs.semantic-release.outputs.new-release-published == 'true'
     steps:
       - name: 📊 Release Summary
@@ -572,6 +536,7 @@ jobs:
           echo "=========================="
           echo "🏷️ Version: ${{ needs.semantic-release.outputs.new-release-version }}"
           echo "📦 NPM: Published (via semantic-release)"
+          echo "🐳 Docker Build Status: ${{ needs.docker-build.result }}"
           echo "🐳 Docker Status: ${{ needs.docker-publish.result }}"
           echo "📦 DXT Package Status: ${{ needs.dxt-package.result }}"
           echo "🔄 Semantic Release: ${{ needs.semantic-release.result }}"
@@ -590,12 +555,13 @@ jobs:
 
       - name: 🚨 Failure Notification
         if:
-          needs.semantic-release.result == 'failure' || needs.docker-publish.result == 'failure' ||
-          needs.dxt-package.result == 'failure'
+          needs.semantic-release.result == 'failure' || needs.docker-build.result == 'failure' ||
+          needs.docker-publish.result == 'failure' || needs.dxt-package.result == 'failure'
         run: |
           echo "❌ Release had failures!"
           echo "Please check the workflow logs and fix any issues."
           echo "Semantic Release: ${{ needs.semantic-release.result }}"
+          echo "Docker Build: ${{ needs.docker-build.result }}"
           echo "Docker Publish: ${{ needs.docker-publish.result }}"
           echo "DXT Package: ${{ needs.dxt-package.result }}"
           exit 1
