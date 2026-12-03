@@ -119,10 +119,23 @@ this stack. `main-ci.yml` (4-suite × Node-version matrix), `wordpress-compatibi
 `release.yml` (DXT + Docker Hub + npm in one pipeline), `docker-modern.yml`, `dependency-review.yml` are all
 project-specific by design. `/repo-audit` flags these as P1 — expected and accepted.
 
+**Every `uses:` that names another repository is pinned to a full commit SHA**, with its version as a trailing comment
+on the same line (`uses: docker/setup-buildx-action@<40-hex sha> # v4.4.1`), in every workflow, any composite action
+under `.github/` and any script that writes a workflow (`scripts/adjust-branch-protection.sh`). Two forms are exempt
+because they cannot take a SHA: a local action (`uses: ./path`) runs this checkout's own code, and a Docker action
+(`uses: docker://image`) is pinned by image digest instead (`docker://image@sha256:<64 hex>`). A tag can be moved to new
+code that then runs with this repo's token and secrets; a SHA cannot. Resolve a new pin with
+`gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`, never by hand, and write the most specific `vX.Y.Z` tag on that
+commit in the comment. Dependabot's `github-actions` entry (`directory: "/"`, which covers `.github/workflows/`) bumps
+the SHA and the comment together. A composite action added under `.github/actions/` needs its directory added to that
+entry (`directories:`), or its pins go stale; Dependabot does not see the script's templates, so bump those by hand.
+`tests/workflow-action-pins.test.js` (batch 4) fails on any tag, branch, missing or malformed version comment, or
+flow-style `uses:`; it does not check that the comment names the pinned commit's version.
+
 **Claude workflows authenticate with the owner's subscription token**: `claude.yml` (`@claude` mentions) and
 `claude-code-review.yml` (PR opens and pushes from a same-repo branch, unless the event's sender is a bot) pass
-`claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` to `anthropics/claude-code-action@v1`, so their runs
-draw on the Claude subscription, not API billing. `claude setup-token` mints the token, valid for one year;
+`claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` to `anthropics/claude-code-action` (v1 line), so their
+runs draw on the Claude subscription, not API billing. `claude setup-token` mints the token, valid for one year;
 `gh api repos/docdyhr/mcp-wordpress/actions/secrets/CLAUDE_CODE_OAUTH_TOKEN --jq .updated_at` shows when the secret was
 last set, not when the token was minted. Rotate it with `claude setup-token`, then
 `gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo docdyhr/mcp-wordpress` (paste at the prompt). The action hides Claude's
