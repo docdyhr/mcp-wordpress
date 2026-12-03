@@ -95,15 +95,17 @@ running release is never cancelled; a newer push replaces an older pending run, 
 cancelled one, so its release includes those commits. A `cancelled` release run is therefore expected, not a failure.
 One window remains: a merge that lands while a run is between its up-to-date check and its release-commit push makes
 that push non-fast-forward, so the run fails before publishing and the queued run releases everything. Both
-`docker-publish` and `dxt-package` build from the `v<version>` tag, not `github.sha`, because only the tag carries the
+`docker-build` and `dxt-package` build from the `v<version>` tag, not `github.sha`, because only the tag carries the
 release commit's `package.json` version bump.
 
-**The Docker retry runs on a fresh buildx builder**: when the primary multi-platform build fails or hits its 30-minute
-timeout (usually the flaky QEMU crash in the linux/arm64 `npm ci`), `docker-publish` removes that builder and creates a
-new one before retrying. On the old builder the retry only re-attached to the hung BuildKit solve and replayed its log,
-so it never rebuilt. If both attempts still fail, `gh run rerun <run-id> --failed` starts over on a new runner. No CI
-run reaches this path, so `tests/release-docker-retry.test.js` guards its shape: the removal and the fresh builder share
-the retry's condition and come before it, and the retry names the fresh builder and otherwise matches the primary build.
+**Each Docker platform builds on a native runner**: `docker-build` is a matrix of two jobs, linux/amd64 on
+`ubuntu-latest` and linux/arm64 on `ubuntu-24.04-arm`. Do not reintroduce `setup-qemu-action` or a multi-platform
+`platforms:` list: emulated arm64 builds crash in `npm ci`. Each build writes an OCI archive with its attestations and
+uploads it as the `docker-image-<slug>` artifact; nothing is pushed from a build job. `docker-publish` copies both
+archives into its local scan registry with `skopeo copy --all --preserve-digests`, merges them into one tag with
+`docker buildx imagetools create`, scans each platform with Trivy and only then promotes. A failed build is re-run with
+`gh run rerun <run-id> --failed`, which rebuilds only the failed platform while the other's artifact lasts (30 days).
+`tests/release-docker-native.test.js` guards this shape, since no PR CI run reaches these jobs.
 
 **`engines.node` (`>=22.22.2`) follows the dev tooling, not the server**: lint-staged 17, nock 15, the semantic-release
 changelog and git plugins, and markdownlint-cli (through `ini` 7) need it. Those plugins and `ini` 7 also reject Node 23
