@@ -119,11 +119,10 @@ this stack. `main-ci.yml` (4-suite × Node-version matrix), `wordpress-compatibi
 `release.yml` (DXT + Docker Hub + npm in one pipeline), `docker-modern.yml`, `dependency-review.yml` are all
 project-specific by design. `/repo-audit` flags these as P1 — expected and accepted.
 
-**No workflow uses `pull_request_target`**: GitHub restricts it on public repositories by default, and from 2026-12-02
-every PR Labeler run ended in `startup_failure` (no job, no log; the reason is only in the run page's annotation).
-`labeler.yml` runs on `pull_request`, which grants its `permissions` to same-repo and Dependabot PRs; a fork PR's token
-stays read-only, so the job skips forks. `tests/workflow-triggers.test.js` (batch 4) fails on any `pull_request_target`
-trigger.
+**No workflow uses `pull_request_target`**: GitHub restricts it on public repositories by default, and a restricted run
+ends in `startup_failure` with no job and no log (the reason is only in the run page's annotation). `labeler.yml` runs
+on `pull_request`, which grants its `permissions` to same-repo and Dependabot PRs; a fork PR's token stays read-only, so
+the job skips forks. `tests/workflow-triggers.test.js` (batch 4) fails on any `pull_request_target` trigger.
 
 **Claude workflows authenticate with the owner's subscription token**: `claude.yml` (`@claude` mentions) and
 `claude-code-review.yml` (PR opens and pushes from a same-repo branch, unless the event's sender is a bot) pass

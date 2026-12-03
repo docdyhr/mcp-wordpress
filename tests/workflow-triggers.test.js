@@ -41,5 +41,10 @@ describe("workflow triggers", () => {
     expect(triggersOf(doc)).toContain("pull_request");
     expect(doc.permissions?.["pull-requests"]).toBe("write");
     expect(doc.jobs.label.if).toBe("github.event.pull_request.head.repo.full_name == github.repository");
+    // a newer push cancels a run still labelling the previous diff
+    expect(doc.concurrency).toEqual({
+      group: "labeler-${{ github.event.pull_request.number }}",
+      "cancel-in-progress": true,
+    });
   });
 });
