@@ -100,6 +100,8 @@ describe("release.yml native Docker build", () => {
 
     const promoteIndex = publish.steps.findIndex(runIncludes('docker buildx imagetools create "${tag_args[@]}"'));
     expect(promoteIndex).toBeGreaterThan(0);
+    // No condition on the promote step: with one, it could run after a failed scan.
+    expect(publish.steps[promoteIndex].if).toBeUndefined();
     expect(publish.steps[promoteIndex].run).toContain(
       'docker buildx imagetools create "${tag_args[@]}" localhost:5000/mcp-wordpress:scan',
     );
@@ -114,8 +116,11 @@ describe("release.yml native Docker build", () => {
       // A finding must stop the job: the scan fails on HIGH/CRITICAL and nothing lets the job carry on past it.
       const scan = publish.steps[scanIndex];
       expect(String(scan.with["exit-code"])).toBe("1");
-      expect(scan.with.severity).toContain("CRITICAL");
-      expect(scan.with.severity).toContain("HIGH");
+      expect(scan.with["scan-type"]).toBe("image");
+      const severities = String(scan.with.severity)
+        .split(",")
+        .map((v) => v.trim());
+      expect(severities).toEqual(expect.arrayContaining(["HIGH", "CRITICAL"]));
       expect(scan["continue-on-error"]).toBeUndefined();
       // Deliberately strict: any condition here, even always() or a platform guard, can skip the gate.
       expect(scan.if).toBeUndefined();
