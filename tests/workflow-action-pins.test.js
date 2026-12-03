@@ -63,7 +63,8 @@ const refs = files.flatMap((path) => {
       line: text.slice(0, start).split("\n").length,
       uses: String(node.value ?? node),
       scalar: node.type === "PLAIN" || node.type?.startsWith?.("QUOTE"),
-      after: text.slice(valueEnd, lineEnd === -1 ? text.length : lineEnd),
+      // a CRLF checkout (core.autocrlf on Windows) leaves `\r` before the `\n`
+      after: text.slice(valueEnd, lineEnd === -1 ? text.length : lineEnd).replace(/\r$/, ""),
     };
   });
 });
