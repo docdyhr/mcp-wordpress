@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.17](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.16...v4.2.17) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+- **deps:** keep npm overrides inside their requirers' declared majors
+  ([#404](https://github.com/docdyhr/mcp-wordpress/issues/404))
+  ([61267a0](https://github.com/docdyhr/mcp-wordpress/commit/61267a0e7810c302c59e5c0d6628bec454673f3f))
+
 ## [4.2.16](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.15...v4.2.16) (2026-12-01)
 
 ### 🐛 Bug Fixes
