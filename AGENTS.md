@@ -158,7 +158,7 @@ override while a requirer's range still admits an affected version and the overr
 range, as the `fast-uri` floor does. Drop it once it selects no patched release: either no requirer's range admits an
 affected version any more (`re2js`, once markdownlint pinned 2.9.1), or its target is itself vulnerable. A pin to a
 vulnerable version lifts nobody: `readdir-glob` (`^10.2.2`, via archiver) stays on minimatch 10.x, inside
-GHSA-g3hv-75wg-m249, which only 11.0.1 fixes (Dependabot alert #93, dismissed as dev-only).
+GHSA-g3hv-75wg-m249, which only 11.0.1 fixes.
 
 **Production Docker image has no npm**: `Dockerfile`'s production stage removes the `node:22-alpine` base image's
 bundled npm CLI (`node_modules`, `npm`, `npx` binaries) entirely — the container's entrypoint only ever runs
