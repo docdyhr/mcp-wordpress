@@ -1,5 +1,30 @@
 echo "🚀 Running pre-push checks..."
 
+# The checks below build and test the CHECKED-OUT tree, so they vouch for a pushed
+# branch only when that branch is what is checked out here. `git -C <clone> push
+# origin <branch>` from a checkout on another branch ran them against the wrong
+# commit. git passes "<local ref> <local sha> <remote ref> <remote sha>" per ref
+# on stdin; deletes (an all-zero local sha) and tags carry no tree to test.
+# A terminal on stdin means no push is in progress (the hook was run by hand), so
+# there is nothing to read; `npm run test:pre-push` passes </dev/null for the same reason.
+head_sha=$(git rev-parse HEAD)
+pushed=""
+matched=""
+if [ ! -t 0 ]; then
+    while read -r local_ref local_sha _remote_ref _remote_sha; do
+        case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+        case "$local_ref" in refs/tags/*) continue ;; esac
+        pushed="$pushed $local_ref"
+        if [ "$local_sha" = "$head_sha" ]; then matched=1; fi
+    done
+fi
+if [ -n "$pushed" ] && [ -z "$matched" ]; then
+    echo "❌ Pushing$pushed, but HEAD here is $(git rev-parse --abbrev-ref HEAD) ($head_sha)."
+    echo "   These checks would test HEAD's tree, not what you push. Push from the checkout"
+    echo "   that has the branch checked out (git worktree list names it), or check it out here."
+    exit 1
+fi
+
 # Run build first to ensure everything compiles
 echo "🏗️ Building project..."
 npm run build || {
