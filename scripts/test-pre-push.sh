@@ -37,8 +37,10 @@ fi
 echo "📋 Found pre-push hook, executing checks..."
 echo ""
 
-# Execute the pre-push hook
-if bash "$HOOK_FILE"; then
+# Execute the pre-push hook. No push is in progress, so give it an empty ref list on
+# stdin: the hook's pushed-ref check then has nothing to compare and the checks run
+# against the working tree. An inherited stdin would leave the hook waiting on it.
+if bash "$HOOK_FILE" </dev/null; then
     echo ""
     echo "🎉 Pre-push hook test completed successfully!"
     echo "   Your changes should pass the actual pre-push checks"
