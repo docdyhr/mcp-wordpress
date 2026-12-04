@@ -237,11 +237,14 @@ Quality gates before a PR: `npm test && npm run lint && npm run format:check && 
 formatter bump that changes prettier's output needs a reformat commit in the same PR.
 
 **`.husky/pre-push` tests the checked-out tree, so it refuses a push that does not include HEAD**: it reads git's
-pushed-ref lines from stdin and fails, before building, when no branch being pushed is at HEAD (tags and deletes are
-skipped). Push a branch from the checkout or worktree that has it checked out (`git worktree list` names it), not with
-`git -C <other checkout> push origin <branch>`. Run by hand, the hook gets no ref list and checks the working tree;
-`npm run test:pre-push` passes `</dev/null` so it never waits on a terminal. `tests/husky-pre-push.test.js` (batch 4)
-runs the real hook with `npm` and `node` stubbed.
+pushed-ref lines from stdin and fails, before building, when no branch being pushed is at HEAD (tags, notes and deletes
+are skipped). One pushed branch at HEAD is enough, so other branches pushed in the same command go untested. Push a
+branch from the checkout or worktree that has it checked out (`git worktree list` names it), not with
+`git -C <other checkout> push origin <branch>`. Run by hand at a terminal or with stdin closed, the hook gets no ref
+list and checks the working tree; an open stdin that never closes leaves it waiting, so `npm run test:pre-push` passes
+`</dev/null`. `tests/husky-pre-push.test.js` (batch 4) runs the real hook with `npm` and `node` stubbed. It also runs
+inside the hook (`test:safe`), where git sets `GIT_DIR` for a push from a linked worktree, so a test that spawns git
+strips every `GIT_*` variable from the child's environment.
 
 ## Security Notes
 

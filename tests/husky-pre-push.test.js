@@ -29,14 +29,20 @@ let bin;
 let headSha;
 let otherSha;
 
+// This file also runs inside the real pre-push hook (`npm run test:safe`, batch 4), and git gives a hook run from a
+// linked worktree an absolute GIT_DIR. Inherited, it would point every git call below at the real repository:
+// `git init` would re-init it and the commits would land on the branch being pushed. So drop every GIT_* variable,
+// and keep the user's global and system git config (hooks, templates, signing) out of the throwaway repository.
+function isolatedEnv(extra = {}) {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
+  return { ...env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", ...extra };
+}
+
 const git = (...args) =>
   execFileSync(
     "git",
     ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args],
-    {
-      cwd: repo,
-      encoding: "utf8",
-    },
+    { cwd: repo, encoding: "utf8", env: isolatedEnv() },
   ).trim();
 
 function runHook(stdin) {
@@ -45,7 +51,7 @@ function runHook(stdin) {
     input: stdin,
     encoding: "utf8",
     timeout: 30_000,
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_BIN_DIR: bin },
+    env: isolatedEnv({ PATH: `${bin}:${process.env.PATH}`, FAKE_BIN_DIR: bin }),
   });
   let calls = [];
   try {
@@ -118,6 +124,39 @@ describe(".husky/pre-push pushed-ref check", () => {
     const r = runHook(line("refs/tags/v1", headSha) + line("refs/heads/other", otherSha));
     expect(r.status).toBe(1);
     expect(r.calls).toEqual([]);
+  });
+
+  it("skips notes, which carry no tree to test either", () => {
+    const r = runHook(line("refs/notes/commits", otherSha));
+    expect(r.status).toBe(0);
+    expect(r.calls).toEqual(CHECKS);
+  });
+
+  it("names a detached HEAD as such in the refusal", () => {
+    git("checkout", "-q", "--detach");
+    const r = runHook(line("refs/heads/other", otherSha));
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain("but HEAD here is a detached HEAD");
+  });
+
+  it("ignores an inherited GIT_DIR, which git sets for a hook run from a linked worktree", () => {
+    const decoy = mkdtempSync(join(tmpdir(), "pre-push-decoy-"));
+    const saved = process.env.GIT_DIR;
+    try {
+      execFileSync("git", ["init", "-q", "-b", "real"], { cwd: decoy, env: isolatedEnv() });
+      process.env.GIT_DIR = join(decoy, ".git");
+      const r = runHook(line("refs/heads/other", otherSha));
+      expect(r.status).toBe(1);
+      expect(r.stdout).toContain("but HEAD here is work");
+      git("commit", "-q", "--allow-empty", "-m", "third");
+    } finally {
+      if (saved === undefined) delete process.env.GIT_DIR;
+      else process.env.GIT_DIR = saved;
+    }
+    expect(git("rev-list", "--count", "HEAD")).toBe("3");
+    const decoyHead = spawnSync("git", ["rev-parse", "--verify", "-q", "HEAD"], { cwd: decoy, env: isolatedEnv() });
+    expect(decoyHead.status).not.toBe(0);
+    rmSync(decoy, { recursive: true, force: true });
   });
 
   it("runs the checks with an empty ref list (`npm run test:pre-push`)", () => {
