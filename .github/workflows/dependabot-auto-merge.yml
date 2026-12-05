@@ -24,10 +24,8 @@ permissions: {}
 jobs:
   auto-merge:
     if: github.event.pull_request.user.login == 'dependabot[bot]'
-    # Pinned to a commit SHA, as tests/workflow-action-pins.test.js requires. Before
-    # merging, repin to the commit v1 points at once docdyhr/.github#41 has merged
-    # and v1 has moved (this SHA is #41's head).
-    uses: docdyhr/.github/.github/workflows/dependabot-auto-merge.yml@de3242e1dac113b0d2657482bb376ce22fd72f08 # v1
+    # Pinned to a commit SHA, as tests/workflow-action-pins.test.js requires.
+    uses: docdyhr/.github/.github/workflows/dependabot-auto-merge.yml@ca78f0c66dd7eeb0d0ad1063e58bbb4ee3fae008 # v1.1.0
     permissions:
       contents: write # merge
       pull-requests: write # enable/disable auto-merge, add the label
