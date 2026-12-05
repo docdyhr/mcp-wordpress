@@ -119,7 +119,17 @@ through `extra_plugins` at pinned versions, so a release runs those, not `packag
 inline definitions, not thin callers to `docdyhr/.github` — the shared library has no matching reusable workflows for
 this stack. `main-ci.yml` (4-suite × Node-version matrix), `wordpress-compatibility.yml` (live WordPress API tests),
 `release.yml` (DXT + Docker Hub + npm in one pipeline), `docker-modern.yml`, `dependency-review.yml` are all
-project-specific by design. `/repo-audit` flags these as P1 — expected and accepted.
+project-specific by design. `/repo-audit` flags these as P1 — expected and accepted. One exception:
+`dependabot-auto-merge.yml` is a thin caller of the org's reusable `dependabot-auto-merge.yml`, pinned to the
+`docdyhr/.github` `v1.1.0` commit SHA, so the Dependabot auto-merge policy is owned there, not here.
+
+- Patch updates, and minor updates of development dependencies, get `gh pr merge --auto` once the required checks pass.
+- Majors get the `needs-human` label.
+- Everything else waits for review.
+- It never approves.
+
+Change the policy in `docdyhr/.github` and repin here (Dependabot's github-actions updates bump the SHA and comment
+together).
 
 **Every `uses:` that names another repository is pinned to a full commit SHA**, with its version as a trailing comment
 on the same line (`uses: docker/setup-buildx-action@<40-hex sha> # v4.4.1`), in every workflow, any composite action
