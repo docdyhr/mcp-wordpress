@@ -261,6 +261,11 @@ strips every `GIT_*` variable from the child's environment.
 - Never commit credentials or config files (`mcp-wordpress.config.json` and `.env` are gitignored)
 - Branch protection enforced on main; PRs required for all changes
 - CodeQL + Trivy scanning enabled in CI
+- `scheduled-security.yml` (weekly, Monday 04:00 UTC) runs the production audit gate (`npm run security:scan`) and a
+  Trivy filesystem scan of the whole checkout, `node_modules` included, with no `skip-dirs`. Trivy covers what the audit
+  cannot see: non-npm artifacts vendored inside packages, such as a bundled `Gemfile.lock`. Trivy skips npm dev
+  dependencies by default, so dev-only npm CVEs are left to Dependabot alerts. A failure in either step opens, or
+  comments on, an issue labelled `scheduled-security-scan`
 - Run `npm run security:scan` before commits
 - Vendored agent skills (`.claude/skills/`) are advisory: where one conflicts with an AGENTS.md rule, the AGENTS.md rule
   wins. In particular:
