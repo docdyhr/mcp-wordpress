@@ -1,7 +1,6 @@
 {
   "ignores": [
     "node-fetch",
-    "@pact-foundation/pact-node",
     "@semantic-release/changelog",
     "@semantic-release/git",
     "conventional-changelog-conventionalcommits",
