@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.20](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.19...v4.2.20) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+- **deps:** bump googleapis from 190.0.0 to 191.0.0 ([#418](https://github.com/docdyhr/mcp-wordpress/issues/418))
+  ([b65da40](https://github.com/docdyhr/mcp-wordpress/commit/b65da40139c4f1eec8129d8db40e226e90c844e3))
+
 ## [4.2.19](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.18...v4.2.19) (2026-12-07)
 
 ### 🐛 Bug Fixes
