@@ -156,7 +156,7 @@ The following scripts help maintain file integrity:
 
 2. **Documentation Updates**
    - Update README.md with new features
-   - Review and update CLAUDE.md
+   - Review and update AGENTS.md
    - Check all markdown files for accuracy
 
 3. **Dependency Major Updates**

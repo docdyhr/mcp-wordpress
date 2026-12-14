@@ -31,7 +31,7 @@ contributors.
 
 - Update relevant documentation
 - Add JSDoc comments for new functions
-- Update CLAUDE.md for architectural changes
+- Update AGENTS.md for architectural changes
 - Include examples in documentation
 
 ## 🐛 Reporting Bugs
@@ -217,7 +217,7 @@ For security vulnerabilities:
 ### Project Documentation
 
 - [README.md](../README.md) - Main documentation
-- [CLAUDE.md](../CLAUDE.md) - Architecture and development guide
+- [AGENTS.md](../AGENTS.md) - Architecture and development guide
 - [docs/](../docs/) - Comprehensive documentation
 
 ### Development Tools

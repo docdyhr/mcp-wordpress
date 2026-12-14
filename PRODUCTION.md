@@ -232,7 +232,7 @@ curl -I https://your-wordpress-site.com/wp-json/wp/v2/   # confirm the REST API 
 
 If Application Password authentication returns 401s specifically on shared hosting, the most common cause is the host
 stripping the `Authorization` header before it reaches WordPress — `npm run fix:rest-auth` adds the standard `.htaccess`
-rewrite rule for this (see the root `AGENTS.md` Troubleshooting section).
+rewrite rule for this (see `docs/wordpress-rest-api-authentication-troubleshooting.md`).
 
 ### Debug mode
 

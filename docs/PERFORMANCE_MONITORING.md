@@ -532,7 +532,7 @@ wp_performance_optimize --focus=scaling
 - [Intelligent Caching System](./CACHING.md)
 - [Security Configuration](../src/security/SecurityConfig.ts)
 - [MCP Tools Overview](../README.md#available-tools)
-- [Multi-Site Configuration](../CLAUDE.md#multi-site-configuration)
+- [Multi-Site Configuration](./CONFIGURATION.md#-multi-site-configuration)
 
 ## 🤝 Contributing
 
