@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.22](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.21...v4.2.22) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+- **deps:** bump gaxios from 8.3.3 to 8.4.0 ([#455](https://github.com/docdyhr/mcp-wordpress/issues/455))
+  ([21a29c6](https://github.com/docdyhr/mcp-wordpress/commit/21a29c6b29d4cdab59f92c971fc8e36532177266))
+- **deps:** bump gcp-metadata from 9.2.3 to 9.3.0 ([#439](https://github.com/docdyhr/mcp-wordpress/issues/439))
+  ([5ef0d95](https://github.com/docdyhr/mcp-wordpress/commit/5ef0d9534e36cc0ab39441b0cb4906326d822cfc))
+- **deps:** bump google-auth-library from 11.3.4 to 11.4.0 ([#446](https://github.com/docdyhr/mcp-wordpress/issues/446))
+  ([b9a45ac](https://github.com/docdyhr/mcp-wordpress/commit/b9a45acb077b377cfbe457fae8aa24a48d3f72ad))
+- **deps:** bump google-logging-utils from 2.3.0 to 2.4.0 ([#448](https://github.com/docdyhr/mcp-wordpress/issues/448))
+  ([9332354](https://github.com/docdyhr/mcp-wordpress/commit/933235458104051f429240ae779ae17288e87106))
+- **deps:** bump googleapis-common from 9.3.1 to 9.4.0 ([#454](https://github.com/docdyhr/mcp-wordpress/issues/454))
+  ([879f868](https://github.com/docdyhr/mcp-wordpress/commit/879f86863847303d3bbcaa93f3f5cbf02104e2ea))
+
 ## [4.2.21](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.20...v4.2.21) (2026-12-14)
 
 ### 🐛 Bug Fixes
