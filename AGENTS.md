@@ -36,8 +36,9 @@ Conventional Commits. `docs`, `style`, `test`, `build`, `ci` and `chore` cut no 
 ## Root Files
 
 - **`engines.node` (`>=22.22.2`) follows the dev tooling, not the server** (lint-staged, nock, the semantic-release
-  plugins, markdownlint-cli through `ini`). Compare a dev-tool major's `engines` with it first. Raising it changes
-  `package.json`, `PRODUCTION.md`, both CONTRIBUTING files and the Node mentions under `docs/` together.
+  plugins, markdownlint-cli through `ini`). The semantic-release plugins and `ini` also reject Node 23 and 24.0–24.14,
+  which the range admits; CI runs current 22 and 24. Compare a dev-tool major's `engines` with it first. Raising it
+  changes `package.json`, `PRODUCTION.md`, both CONTRIBUTING files and the Node mentions under `docs/` together.
 - **An `overrides` entry stays inside the major its requirers declare when that major has a patched release**
   (`fast-uri` `>=3.1.9 <4.0.0`, because `ajv` 8 declares `^3.0.1`); `npm ls` flags neither direction. Read the
   advisory's fix for each major first. Drop an override once it selects no patched release: no requirer admits an

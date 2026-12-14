@@ -17,7 +17,8 @@ Owns `.github/`. `release.config.js`, `Dockerfile` and `package.json` stay with 
 - **Every `uses:` naming another repository is pinned to a full commit SHA with its version as a trailing comment**,
   also in composite actions and in `scripts/adjust-branch-protection.sh`'s templates (bumped by hand). Resolve a pin
   with `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`, never by hand, and comment the most specific `vX.Y.Z` on
-  that commit. A new composite action under `.github/actions/` needs its directory in Dependabot's `github-actions`
+  that commit. A `docker://` action pins an image digest (`docker://image@sha256:<64 hex>`) instead; a local `./` action
+  needs no pin. A new composite action under `.github/actions/` needs its directory in Dependabot's `github-actions`
   entry.
 - **No `pull_request_target`**: GitHub restricts it on public repositories, and the run ends in `startup_failure` with
   no job and no log.

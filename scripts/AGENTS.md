@@ -36,6 +36,9 @@ to Docker Hub), `rollback-deployment.sh`, `cleanup-stale-security-configs.sh` (d
 `fix-docker-releases.sh` (re-trigger release workflows), and `adjust-branch-protection.sh` /
 `setup-branch-protection.sh` (modify branch protection).
 
+**`adjust-branch-protection.sh` writes workflow `uses:` lines**: pin them as `.github/AGENTS.md` says (SHA resolved with
+`gh api`, matching version comment). `tests/workflow-action-pins.test.js` checks only the form.
+
 **Known scope leak**: several files (`mojibake-restore.py`, `neigong-mojibake-scan.py`, `mojibake-scan-dyhr.json`,
 `mojibake-scan-neigong-v2.json`) are WordPress content-repair tooling for unrelated sites (neigong.net, dyhr.com), not
 part of mcp-wordpress. Left in place — moving/deleting them is out of scope unless the user asks.
