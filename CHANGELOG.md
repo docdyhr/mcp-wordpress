@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.21](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.20...v4.2.21) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+- **deps:** bump express-rate-limit from 8.7.5 to 8.7.6 ([#445](https://github.com/docdyhr/mcp-wordpress/issues/445))
+  ([1a19771](https://github.com/docdyhr/mcp-wordpress/commit/1a197714b472c3e5137d091957ecbbe9d2800150))
+- **deps:** bump hono ([#436](https://github.com/docdyhr/mcp-wordpress/issues/436))
+  ([4c821a5](https://github.com/docdyhr/mcp-wordpress/commit/4c821a5e400fa78383928786b36a46c6cbcfa8c1))
+- **deps:** bump jose from 6.3.0 to 6.3.1 ([#442](https://github.com/docdyhr/mcp-wordpress/issues/442))
+  ([fc0a9fe](https://github.com/docdyhr/mcp-wordpress/commit/fc0a9feb35dcac0e85efa56d5f2db86a25346b93))
+- **deps:** bump qs from 6.17.1 to 6.17.2 ([#456](https://github.com/docdyhr/mcp-wordpress/issues/456))
+  ([c9df75f](https://github.com/docdyhr/mcp-wordpress/commit/c9df75f7c47e07ff7578d0e2f5341f53a7b0a03c))
+
+### 📚 Documentation
+
+- **agents:** make AGENTS.md the single source and trim it ([#457](https://github.com/docdyhr/mcp-wordpress/issues/457))
+  ([67139d2](https://github.com/docdyhr/mcp-wordpress/commit/67139d2124025bfbc043eb6717d6c2e2f940642c))
+
 ## [4.2.20](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.19...v4.2.20) (2026-12-07)
 
 ### 🐛 Bug Fixes
