@@ -63,6 +63,9 @@ compares batch medians.
 New tests mirror the `src/` structure they cover (e.g. `tests/tools/posts/` for `src/tools/posts/`). Mock the import
 path as used by the module under test (`@/...` resolving to `dist/...`), not the `src/` path.
 
+A test that spawns git drops every `GIT_*` variable from the child environment: the pre-push hook runs `test:safe`, and
+a push from a linked worktree sets `GIT_DIR` (`tests/husky-pre-push.test.js`).
+
 ## Verification
 
 ```bash

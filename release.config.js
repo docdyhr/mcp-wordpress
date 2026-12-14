@@ -12,7 +12,7 @@ import { format, resolveConfig } from "prettier";
  * contains a Prettier-compliant CHANGELOG.md. Without this, semantic-release
  * writes raw conventional-changelog output (unwrapped lines, `*` bullets)
  * straight to disk, which fails `npm run format:check` on the very next
- * release — see AGENTS.md's CI/CD Pipeline section for the changelogTitle
+ * release — see AGENTS.md's Root Files section for the changelogTitle
  * invariant this complements.
  */
 const formatChangelog = {

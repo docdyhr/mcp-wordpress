@@ -61,7 +61,7 @@ RUN apk update && apk upgrade && \
 # dependencies (tar, brace-expansion, picomatch, sigstore — used internally for `npm
 # audit`/`npm pack`/provenance signing) are dead weight that periodically trips the
 # post-push Trivy gate with HIGH/CRITICAL findings we can't fix ourselves. See the
-# "Production Docker image has no npm" note in the root AGENTS.md's CI/CD Pipeline
+# "production Docker image has no npm" rule in the root AGENTS.md's Root Files
 # section before reintroducing any runtime path that shells out to npm/npx. corepack is
 # a separate package and is left in place.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
