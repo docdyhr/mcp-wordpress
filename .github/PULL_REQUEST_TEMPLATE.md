@@ -65,7 +65,7 @@ If this is a breaking change, describe:
 ## Documentation
 
 - [ ] Documentation updated (if needed)
-- [ ] CLAUDE.md updated (if architecture changes)
+- [ ] AGENTS.md updated (if architecture changes)
 - [ ] README updated (if user-facing changes)
 - [ ] CHANGELOG.md updated
 

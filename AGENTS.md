@@ -41,7 +41,8 @@ Conventional Commits. `docs`, `style`, `test`, `build`, `ci` and `chore` cut no 
 - **An `overrides` entry stays inside the major its requirers declare when that major has a patched release**
   (`fast-uri` `>=3.1.9 <4.0.0`, because `ajv` 8 declares `^3.0.1`); `npm ls` flags neither direction. Read the
   advisory's fix for each major first. Drop an override once it selects no patched release: no requirer admits an
-  affected version, or its target is itself vulnerable. The `vite` hold is explained in `tests/AGENTS.md`.
+  affected version, or its target is itself vulnerable. The `vite` hold (`tests/AGENTS.md`) yields to a vite advisory
+  fixed only on 8.4.x.
 - **`Dockerfile` base image**: both `FROM` lines pin a full Node tag plus the multi-platform image-index digest, taken
   from the top-level `Digest` of `docker buildx imagetools inspect node:<tag>`, never one platform's manifest. No `ARG`
   image: Dependabot rewrites only literal `FROM` lines. `tests/dockerfile-base-pin.test.js` checks the form.

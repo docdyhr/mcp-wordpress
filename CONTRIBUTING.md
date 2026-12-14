@@ -620,7 +620,7 @@ Before submitting a pull request, ensure:
 
 - [ ] JSDoc comments for public APIs
 - [ ] README updated if needed
-- [ ] CLAUDE.md updated for significant changes
+- [ ] AGENTS.md updated for significant changes
 - [ ] Commit messages follow conventional format
 
 ### PR Template
@@ -695,7 +695,7 @@ The `main` branch has strict protection rules:
 ### Resources
 
 - **Documentation**: [Project README](README.md)
-- **Development Guide**: [CLAUDE.md](CLAUDE.md)
+- **Development Guide**: [AGENTS.md](AGENTS.md)
 - **Testing Guide**: [TESTING_GUIDELINES.md](TESTING_GUIDELINES.md)
 - **Coverage Strategy**: [COVERAGE_STRATEGY.md](COVERAGE_STRATEGY.md)
 

@@ -316,7 +316,7 @@ async createPost(params: CreatePostParams): Promise<PostResult> {
 
 When adding new features or making changes:
 
-1. **Update CLAUDE.md** - Add new commands or architectural changes
+1. **Update AGENTS.md** - Add new commands or architectural changes
 2. **Update API Documentation** - Document new tools and parameters
 3. **Update README.md** - Update user-facing information if needed
 4. **Add Usage Examples** - Provide practical examples

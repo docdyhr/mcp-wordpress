@@ -22,12 +22,13 @@ Owns `.github/`. `release.config.js`, `Dockerfile` and `package.json` stay with 
 - **No `pull_request_target`**: GitHub restricts it on public repositories, and the run ends in `startup_failure` with
   no job and no log.
 - **`release.yml` runs one release at a time per ref and never cancels a running one**: a `cancelled` release run is a
-  superseded pending run, not a failure. `docker-build` and `dxt-package` build from the `v<version>` tag, not
-  `github.sha`, because only the tag has the version bump. The changelog and git plugins come from `extra_plugins` at
-  pinned versions, which must match the lockfile after a Dependabot bump.
-- **Each Docker platform builds on a native runner**: never reintroduce `setup-qemu-action` or a multi-platform
-  `platforms:` list (emulated arm64 crashes in `npm ci`). Re-run a failed build with `gh run rerun <run-id> --failed`
-  while the other platform's artifact lasts (30 days). No PR run reaches these jobs.
+  superseded pending run, not a failure, and so is a run whose release-commit push fails non-fast-forward because a
+  merge landed mid-run (the queued run releases both). `docker-build` and `dxt-package` build from the `v<version>` tag,
+  not `github.sha`, because only the tag has the version bump. The changelog and git plugins come from `extra_plugins`
+  at pinned versions, which must match the lockfile after a Dependabot bump.
+- **`release.yml`'s `docker-build` runs each platform on a native runner**: never reintroduce `setup-qemu-action` or a
+  multi-platform `platforms:` list there (emulated arm64 crashes in `npm ci`). Re-run a failed build with
+  `gh run rerun <run-id> --failed` while the other platform's artifact lasts (30 days). No PR run reaches these jobs.
 - **Claude workflows** (`claude.yml`, `claude-code-review.yml`) use `CLAUDE_CODE_OAUTH_TOKEN` (subscription billing;
   rotate yearly with `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo docdyhr/mcp-wordpress`).
   Never add `anthropic_api_key` or an `ANTHROPIC_API_KEY` env: it outranks the token and silently resumes API billing. A
