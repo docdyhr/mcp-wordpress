@@ -378,36 +378,10 @@ export function getVersion(): string {
   return versionManager.getVersion().version;
 }
 
-export function getFullVersion(): string {
-  return versionManager.getVersion().full;
-}
-
 export function getUserAgent(): string {
   return versionManager.getUserAgent();
 }
 
 export function getDisplayVersion(): string {
   return versionManager.getDisplayVersion();
-}
-
-/**
- * Semantic version comparison
- */
-export function isVersionGreaterThan(v1: string, v2: string): boolean {
-  return versionManager.compareVersions(v1, v2) > 0;
-}
-
-export function isVersionLessThan(v1: string, v2: string): boolean {
-  return versionManager.compareVersions(v1, v2) < 0;
-}
-
-export function isVersionEqual(v1: string, v2: string): boolean {
-  return versionManager.compareVersions(v1, v2) === 0;
-}
-
-/**
- * Version requirement checking
- */
-export function satisfiesVersion(version: string, requirement: string): boolean {
-  return versionManager.satisfiesVersion(version, requirement);
 }
