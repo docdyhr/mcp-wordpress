@@ -51,8 +51,11 @@ Owns `.github/`. `release.config.js`, `Dockerfile` and `package.json` stay with 
 ## Verification
 
 `npm run test:batch:4` runs the guards: `workflow-action-pins`, `workflow-triggers`, `release-docker-native`,
-`release-plugin-pins` and `dependabot-config` (`tests/*.test.js`). `docker-modern.yml`'s pull_request job resolves the
-`Dockerfile` base pin against the registry.
+`release-plugin-pins` and `dependabot-config` (`tests/*.test.js`), and `tests/scripts/test-batch-coverage.test.js`,
+which keeps the `main-ci.yml` test matrix `path` lists identical to `package.json`'s batches and covering every test
+file (the Quality Checks job runs the coverage part, `node scripts/test-batch-coverage.cjs`; the identical-lists check
+is the meta-test's alone). `docker-modern.yml`'s
+pull_request job resolves the `Dockerfile` base pin against the registry.
 
 ## Child DOX Index
 

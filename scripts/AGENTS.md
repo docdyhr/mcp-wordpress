@@ -3,7 +3,7 @@
 ## Purpose
 
 Operational scripts: release/publishing, auth debugging, health checks, docs generation, CI/dev helpers. Flat directory,
-73 files (`.js`/`.cjs`/`.sh`/`.py`/`.ts`/`.mjs`/`.php`).
+70 files (`.js`/`.cjs`/`.sh`/`.py`/`.ts`/`.mjs`/`.php`).
 
 ## Ownership
 
@@ -55,6 +55,10 @@ Mostly none beyond each script's own behavior — there is no test suite for `sc
 - `run-tests-safe.cjs` (what the pre-push hook runs) has regression tests in `tests/bin/run-tests-safe.test.js` covering
   its vitest-summary parsing (plain and ANSI-coloured output) and its batch pass/fail rules. Change the parser only
   together with those fixtures — a parser that silently matches nothing makes every batch report 0 tests.
+- `test-batch-coverage.cjs` (the collection barrier; run by `test:batch`, CI's Quality Checks job and
+  `run-tests-safe.cjs`) reads the batch lists from `package.json`, `main-ci.yml` and `run-tests-safe.cjs`'s
+  `TEST_BATCHES`; its meta-test is `tests/scripts/test-batch-coverage.test.js`. A new batch syntax (an entry that is
+  neither a directory, a file nor a single-level `*` glob) needs `pathMatches` and that test changed together.
 - `security-audit-gate.js` has tests in `tests/scripts/security-audit-gate.test.js`, which run the real script against a
   fake `npm` on `PATH`. When `npm audit` itself fails (a registry outage), the gate retries once. A report with findings
   is never retried. `--fetch-timeout` is bounded so that both attempts fit inside the Quality Checks job's

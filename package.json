@@ -79,7 +79,7 @@
     "status": "node bin/status.js",
     "test": "npm run test:batch",
     "test:auth": "node scripts/test-auth.js",
-    "test:batch": "npm run test:batch:1 && npm run test:batch:2 && npm run test:batch:3 && npm run test:batch:4",
+    "test:batch": "node scripts/test-batch-coverage.cjs && npm run test:batch:1 && npm run test:batch:2 && npm run test:batch:3 && npm run test:batch:4",
     "test:batch:1": "npm run build && NODE_OPTIONS=\"--max-old-space-size=8192\" vitest run tests/security/ tests/cache/ tests/server/ --no-coverage --reporter=default",
     "test:batch:2": "npm run build && NODE_OPTIONS=\"--max-old-space-size=8192\" vitest run tests/client/ tests/config/ tests/utils/ --no-coverage --reporter=default",
     "test:batch:3": "npm run build && NODE_OPTIONS=\"--max-old-space-size=8192\" vitest run tests/tools/ tests/performance/ --no-coverage --reporter=default",

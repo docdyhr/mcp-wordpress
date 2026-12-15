@@ -95,6 +95,11 @@ jobs:
       - name: Build project
         run: npm run build
 
+      # Each test file under tests/ must be named by a batch of the test matrix above, of
+      # package.json test:batch:N and of scripts/run-tests-safe.cjs; prints "cover N of M".
+      - name: Test batch coverage
+        run: node scripts/test-batch-coverage.cjs
+
       - name: TypeScript check
         run: npm run typecheck
 

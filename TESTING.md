@@ -29,8 +29,14 @@ npm run test:batch
 npm run test:batch:1  # Security, Cache, Server tests
 npm run test:batch:2  # Client, Config, Utils tests
 npm run test:batch:3  # Tools, Performance tests
-npm run test:batch:4  # Root and Docs tests
+npm run test:batch:4  # Root, docs, bin, scripts, unit, property, contracts tests
 ```
+
+`test:batch` first runs `node scripts/test-batch-coverage.cjs`, the collection barrier: for each runner that gates a
+merge or push (these batches, the `main-ci.yml` test matrix and `test:safe`) it prints how many of the test files under
+`tests/` the batches cover, and it fails when a file is covered by no batch. The batches name their directories
+explicitly, so a new test directory runs only after it is added to all three (`tests/AGENTS.md`). CI runs the same check
+in its Quality Checks job.
 
 ### 3. Memory-Safe Test Runner
 
@@ -41,7 +47,9 @@ npm run test:safe
 
 Runs the same four path groups as `test:batch` under `vitest.memory-safe.config.ts` (which excludes a few heavy suites)
 and is what the pre-push hook runs. A batch fails on a non-zero exit code, any failed test, a missing vitest summary, or
-no executed tests (a zero total, or only skipped/todo; `test.fails()` expected fails count as executed).
+no executed tests (a zero total, or only skipped/todo; `test.fails()` expected fails count as executed). It refuses to
+start when a test file under `tests/` is covered by no batch, and its summary prints how many test files vitest ran
+against how many the batches cover.
 
 ## Memory Configuration
 

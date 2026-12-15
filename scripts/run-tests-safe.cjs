@@ -11,6 +11,7 @@ const { spawn, execSync } = require('child_process');
 const { stripVTControlCharacters } = require('node:util');
 const fs = require('fs');
 const path = require('path');
+const batchCoverage = require('./test-batch-coverage.cjs');
 
 // Test batch configuration
 const TEST_BATCHES = [
@@ -186,6 +187,31 @@ class TestRunner {
     this.totalTests = 0;
     this.totalPassed = 0;
     this.totalFailed = 0;
+    this.totalTestFiles = 0;
+    this.collection = null;
+  }
+
+  /**
+   * Collection barrier: refuse to run when a test file under tests/ is covered by no batch.
+   * Such a file would never run here while every batch still reports green.
+   */
+  checkCollection() {
+    const files = batchCoverage.listTestFiles(process.cwd());
+    const report = batchCoverage.checkCoverage(TEST_BATCHES, files);
+    this.collection = report;
+    console.log(`📦 ${batchCoverage.formatReport('Collection', report)}`);
+    if (files.length === 0) {
+      console.log('   ❌ No test files found under tests/ — run from the repository root.');
+      return false;
+    }
+    if (report.uncovered.length > 0) {
+      console.log(`   ❌ ${report.uncovered.length} test file(s) covered by no batch:`);
+      for (const file of report.uncovered) console.log(`      ${file}`);
+      console.log('   Add the directory to TEST_BATCHES, package.json test:batch:N and the main-ci.yml test matrix.');
+      console.log('   An untracked file under tests/ counts too (vitest collects it): delete or move a scratch file.');
+      return false;
+    }
+    return true;
   }
 
   async runBatch(batch) {
@@ -284,6 +310,7 @@ class TestRunner {
         }
 
         this.totalTests += summary.tests;
+        this.totalTestFiles += summary.testFiles;
         this.totalPassed += summary.passed;
         this.totalFailed += summary.failed;
 
@@ -307,6 +334,10 @@ class TestRunner {
 
   async runAllBatches() {
     console.log('🚀 Starting memory-safe test runner...\n');
+
+    if (!this.checkCollection()) {
+      process.exit(1);
+    }
 
     for (const batch of TEST_BATCHES) {
       const result = await this.runBatch(batch);
@@ -344,6 +375,13 @@ class TestRunner {
     console.log(`   Batches: ${successfulBatches}/${this.results.length} successful`);
     console.log(`   Tests: ${this.totalPassed} passed, ${this.totalFailed} failed`);
     console.log(`   Total: ${this.totalTests} tests`);
+    if (this.collection) {
+      // vitest.memory-safe.config.ts excludes a few files, so vitest may run fewer than the batches cover.
+      console.log(
+        `   Test files: ${this.totalTestFiles} run by vitest; batches cover ${this.collection.covered} of ` +
+          `${this.collection.total} under tests/`
+      );
+    }
 
     const anyBatchFailed = this.results.some((r) => !r.success);
     if (this.totalFailed > 0 || anyBatchFailed) {
