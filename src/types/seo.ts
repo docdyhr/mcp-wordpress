@@ -8,8 +8,6 @@
  * @since 2.7.0
  */
 
-import { z } from "zod";
-
 /**
  * SEO analysis types for different evaluation modes
  */
@@ -529,91 +527,3 @@ export interface KeywordResearchResult {
   dataSource: "wordpress-content-analysis" | "google-search-console";
   upgradeNote?: string;
 }
-
-/**
- * Zod schemas for validation
- */
-
-export const SEOToolParamsSchema = z.object({
-  site: z.string().optional(),
-  postId: z.number().optional(),
-  postIds: z.array(z.number()).optional(),
-  analysisType: z.enum(["readability", "keywords", "structure", "full"]).optional(),
-  schemaType: z
-    .enum([
-      "Article",
-      "Product",
-      "FAQ",
-      "HowTo",
-      "Organization",
-      "Website",
-      "BreadcrumbList",
-      "Event",
-      "Recipe",
-      "Course",
-      "LocalBusiness",
-      "Person",
-      "Review",
-      "VideoObject",
-    ])
-    .optional(),
-  focusKeywords: z.array(z.string()).optional(),
-  locale: z.string().optional(),
-  updates: z.record(z.string(), z.unknown()).optional(),
-  dryRun: z.boolean().optional(),
-  force: z.boolean().optional(),
-  auditType: z.enum(["technical", "content", "performance", "full"]).optional(),
-  schema: z.unknown().optional(),
-});
-
-export const SEORecommendationSchema = z.object({
-  type: z.enum(["title", "meta", "content", "structure", "keyword", "technical", "performance"]),
-  priority: z.enum(["low", "medium", "high", "critical"]),
-  message: z.string(),
-  impact: z.number().min(0).max(100),
-  autoFixAvailable: z.boolean(),
-  suggestedFix: z.string().optional(),
-  helpUrl: z.string().url().optional(),
-});
-
-export const SEOMetricsSchema = z.object({
-  wordCount: z.number(),
-  avgWordsPerSentence: z.number(),
-  avgSyllablesPerWord: z.number(),
-  fleschReadingEase: z.number(),
-  fleschKincaidGrade: z.number(),
-  keywordDensity: z.number(),
-  headingCount: z.number(),
-  internalLinkCount: z.number(),
-  externalLinkCount: z.number(),
-  imageCount: z.number(),
-  imagesWithAltText: z.number(),
-  readingTime: z.number(),
-});
-
-export const SEOAnalysisResultSchema = z.object({
-  score: z.number().min(0).max(100),
-  status: z.enum(["poor", "needs-improvement", "good", "excellent"]),
-  metrics: SEOMetricsSchema,
-  recommendations: z.array(SEORecommendationSchema),
-  keywordAnalysis: z
-    .object({
-      primaryKeyword: z.string(),
-      keywordFound: z.boolean(),
-      occurrences: z.number(),
-      density: z.number(),
-      semanticKeywords: z.array(z.string()),
-      competitorGap: z.array(z.string()).optional(),
-    })
-    .optional(),
-  structure: z
-    .object({
-      hasH1: z.boolean(),
-      h1Text: z.string(),
-      headingHierarchy: z.boolean(),
-      paragraphCount: z.number(),
-      avgParagraphLength: z.number(),
-    })
-    .optional(),
-  analyzedAt: z.string(),
-});

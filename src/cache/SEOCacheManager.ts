@@ -344,6 +344,3 @@ export class SEOCacheManager extends CacheManager {
     this.logger.info("Cleared all SEO cache");
   }
 }
-
-// Export singleton instance
-export const seoCache = new SEOCacheManager();
