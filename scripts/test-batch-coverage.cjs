@@ -108,8 +108,9 @@ function ciMatrixBatches(doc) {
 /** Batches of every gating runner, keyed by the names in RUNNERS. */
 function runnerBatches(root) {
   const { parse } = require('yaml');
+  // The checked checkout's own pre-push batches, not this file's sibling (they differ under --root).
   // Required lazily: run-tests-safe.cjs requires this module at load time.
-  const { TEST_BATCHES } = require('./run-tests-safe.cjs');
+  const { TEST_BATCHES } = require(path.join(root, 'scripts', 'run-tests-safe.cjs'));
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   const workflow = parse(fs.readFileSync(path.join(root, '.github/workflows/main-ci.yml'), 'utf8'));
   return {

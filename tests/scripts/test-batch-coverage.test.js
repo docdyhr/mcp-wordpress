@@ -42,6 +42,10 @@ function fixtureRoot(testFiles) {
     join(root, ".github/workflows/main-ci.yml"),
     readFileSync(join(REPO_ROOT, ".github/workflows/main-ci.yml")),
   );
+  mkdirSync(join(root, "scripts"), { recursive: true });
+  for (const script of ["scripts/run-tests-safe.cjs", "scripts/test-batch-coverage.cjs"]) {
+    writeFileSync(join(root, script), readFileSync(join(REPO_ROOT, script)));
+  }
   for (const file of testFiles) {
     mkdirSync(join(root, dirname(file)), { recursive: true });
     writeFileSync(join(root, file), "");
@@ -179,6 +183,19 @@ describe("test batch coverage", () => {
         expect(result.status).toBe(1);
         expect(result.stdout).toMatch(/cover 1 of 2 test files/);
         expect(result.stderr).toMatch(/tests\/newdir\/b\.test\.js/);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+
+    it("regression: --root reads TEST_BATCHES from that checkout's run-tests-safe.cjs, not the checker's", () => {
+      const root = fixtureRoot(["tests/security/a.test.js"]);
+      try {
+        const runner = join(root, "scripts/run-tests-safe.cjs");
+        writeFileSync(runner, readFileSync(runner, "utf8").replace("'tests/security/'", "'tests/elsewhere/'"));
+        const result = spawnSync(process.execPath, [SCRIPT, "--root", root], { encoding: "utf8", timeout: 30_000 });
+        expect(result.status).toBe(1);
+        expect(result.stdout).toMatch(/scripts\/run-tests-safe\.cjs: batches cover 0 of 1 test files/);
       } finally {
         rmSync(root, { recursive: true, force: true });
       }
