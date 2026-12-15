@@ -13,7 +13,11 @@ runtime output, not source.
 **A new test directory runs only once it is added to a batch.** The four batches name their directories explicitly, in
 three places that must agree: `package.json` `test:batch:*`, the `main-ci.yml` test matrix `path`, and
 `scripts/run-tests-safe.cjs` (pre-push). `tests/scripts/` ran in none of them until 2026-10; `tests/unit/`,
-`tests/property/` and `tests/contracts/` ran in none until 2026-11, when they were added to batch 4.
+`tests/property/` and `tests/contracts/` ran in none until 2026-11, when they were added to batch 4. The collection
+barrier `scripts/test-batch-coverage.cjs` (first step of `test:batch`, CI's Quality Checks job, and `test:safe` before
+it builds) prints "batches cover N of M test files" per runner and fails when a `*.test.js`/`*.spec.js` under `tests/`
+is covered by no batch. `tests/scripts/test-batch-coverage.test.js` also requires every batch entry to match a file and
+the three lists to stay identical, so add a directory to all three in the same change.
 
 ## Local Contracts
 
