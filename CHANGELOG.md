@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.23](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.22...v4.2.23) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+- **deps:** bump @hono/node-server from 2.1.11 to 2.1.13 ([#473](https://github.com/docdyhr/mcp-wordpress/issues/473))
+  ([c754e5b](https://github.com/docdyhr/mcp-wordpress/commit/c754e5b62a1e7d19c544746bd1bb85ec3d3ac7a8))
+- **deps:** bump google-auth-library from 11.4.0 to 11.4.1 ([#463](https://github.com/docdyhr/mcp-wordpress/issues/463))
+  ([47367d5](https://github.com/docdyhr/mcp-wordpress/commit/47367d5fef6a63e29d92ed107c33257ce1cb4e70))
+- **deps:** bump googleapis-common from 9.4.0 to 9.4.2 ([#482](https://github.com/docdyhr/mcp-wordpress/issues/482))
+  ([36c7f97](https://github.com/docdyhr/mcp-wordpress/commit/36c7f97ee9d055ae4dc68ba7d2e7151b03f7fcc0))
+- **deps:** bump the production-dependencies group with 2 updates
+  ([#461](https://github.com/docdyhr/mcp-wordpress/issues/461))
+  ([af97816](https://github.com/docdyhr/mcp-wordpress/commit/af978169ab00917e4fc96bbab562a2f92b31b44b))
+
 ## [4.2.22](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.21...v4.2.22) (2026-12-14)
 
 ### 🐛 Bug Fixes
