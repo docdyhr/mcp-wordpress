@@ -9,7 +9,7 @@
 # tag (not `22-alpine`) names the Node version in every Dependabot docker PR, which proposes each
 # Node 22 patch or minor, tag and digest together, in both FROM lines; the image picks it up at
 # the next release. tests/dockerfile-base-pin.test.js guards the form.
-FROM node:22.23.5-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS builder
+FROM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS builder
 
 # Build arguments for metadata (set by CI/CD)
 ARG VERSION=dev
@@ -43,7 +43,7 @@ RUN npm prune --production && \
     npm cache clean --force
 
 # Production stage
-FROM node:22.23.5-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS production
+FROM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS production
 
 # Build arguments (passed from CI/CD)
 ARG VERSION=dev
