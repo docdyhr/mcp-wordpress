@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.24](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.23...v4.2.24) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+- **deps:** bump @hono/node-server from 2.1.13 to 2.2.0 ([#494](https://github.com/docdyhr/mcp-wordpress/issues/494))
+  ([a538862](https://github.com/docdyhr/mcp-wordpress/commit/a538862a81530dcc2782311b8bb2df6c74059d96))
+- **deps:** bump hono ([#487](https://github.com/docdyhr/mcp-wordpress/issues/487))
+  ([518076f](https://github.com/docdyhr/mcp-wordpress/commit/518076fcb841528fb26af77a67618526bab1e4e5))
+- **deps:** bump jwa from 2.0.1 to 2.0.2 ([#492](https://github.com/docdyhr/mcp-wordpress/issues/492))
+  ([0d4ecf5](https://github.com/docdyhr/mcp-wordpress/commit/0d4ecf5be3504a487356c525de595cd1c2bbb102))
+
 ## [4.2.23](https://github.com/docdyhr/mcp-wordpress/compare/v4.2.22...v4.2.23) (2026-12-21)
 
 ### 🐛 Bug Fixes
