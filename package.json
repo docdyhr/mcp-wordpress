@@ -137,7 +137,7 @@
     "follow-redirects": ">=1.16.2 <2.0.0",
     "hono": ">=4.13.16 <5.0.0",
     "ip-address": ">=10.7.4 <11.0.0",
-    "markdown-it": ">=15.0.3 <16.0.0",
+    "markdown-it": ">=15.2.2 <16.0.0",
     "markdownlint-cli": {
       "js-yaml": ">=5.4.1 <6.0.0",
       "smol-toml": ">=1.9.0 <2.0.0"
