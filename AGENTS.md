@@ -36,9 +36,14 @@ Conventional Commits. `docs`, `style`, `test`, `build`, `ci` and `chore` cut no 
 ## Root Files
 
 - **`engines.node` (`>=22.22.2`) follows the dev tooling, not the server** (lint-staged, nock, the semantic-release
-  plugins, markdownlint-cli through `ini`). The semantic-release plugins and `ini` also reject Node 23 and 24.0–24.14,
-  which the range admits; CI runs current 22 and 24. Compare a dev-tool major's `engines` with it first. Raising it
-  changes `package.json`, `PRODUCTION.md`, both CONTRIBUTING files and the Node mentions under `docs/` together.
+  plugins, markdownlint-cli through `ini`). `@semantic-release/changelog`, `@semantic-release/git` and `ini` also reject
+  Node 23 and 24.0–24.14, which the range admits; CI runs current 22 and 24. Compare a dev-tool major's `engines` with
+  it first. Raising it changes `package.json`, `PRODUCTION.md`, both CONTRIBUTING files and the Node mentions under
+  `docs/` together.
+- **The lockfile's `semantic-release` 26 and the plugins it depends on declare Node `>=26.13`**, above `engines`. The
+  release job does not use them (its action runs its own copy); `npm run release` and `release:dry` do. On Node 22 and
+  24, which CI runs, `npm ci` accepted a lockfile missing one of its dependencies that Node 26 rejects, so
+  `tests/package-lock-complete.test.js` checks the lockfile itself.
 - **An `overrides` entry stays inside the major its requirers declare when that major has a patched release**
   (`fast-uri` `>=3.1.9 <4.0.0`, because `ajv` 8 declares `^3.0.1`); `npm ls` flags neither direction. Read the
   advisory's fix for each major first. Drop an override once it selects no patched release: no requirer admits an
